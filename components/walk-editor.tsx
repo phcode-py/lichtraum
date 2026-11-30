@@ -3,7 +3,8 @@ import {useEffect,useState} from 'react';
 import {ArrowUpRight,Trash2} from 'lucide-react';
 import {parseWalkRoute,type WalkRouteDraft} from '@/lib/walk-route';
 import type {Walk} from '@/lib/walks';
-import {fromZurichInput,parseWalkDetails,zurichInput} from '@/lib/walk-details';
+import DateTimeWheel from './date-time-wheel';
+import {walkEditTimes,parseWalkDetails,zurichInput} from '@/lib/walk-details';
 
 /** One form for adding a past walk and revisiting your own existing walks. */
 export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeDraft,onRouteChange}:{routeDraft:WalkRouteDraft|null;onRouteChange:(draft:WalkRouteDraft|null)=>void;number?:string;onRemoved?:(id:string)=>void;walk?:Walk;onSaved:(walk:Walk)=>void;onClose:()=>void}) {
@@ -18,7 +19,14 @@ export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeD
  const originalRoute=JSON.stringify((walk?.path??[]).map(p=>[p[0],p[1]]));
  const routeChanged=!!routeDraft&&JSON.stringify(routeDraft.points)!==originalRoute;
  useEffect(()=>()=>onRouteChange(null),[onRouteChange]);
- useEffect(()=>{if(routeDraft&&routeChanged){const route=parseWalkRoute(routeDraft.points);if(route)setDistance((route.distance/1000).toFixed(3))}},[routeDraft?.points,routeChanged]);
+ useEffect(()=>{if(routeDraft){const route=parseWalkRoute(routeDraft.points);if(route)setDistance((route.distance/1000).toFixed(3))}},[routeDraft?.points]);
+ function changeTime(which:'start'|'end',value:string){
+  const nextStart=which==='start'?value:start,nextEnd=which==='end'?value:end;
+  if(which==='start')setStart(value);else setEnd(value);
+  const times=walkEditTimes(nextStart,nextEnd,walk);
+  if(times?.minutes!==null&&times?.minutes!==undefined)setMinutes(String(times.minutes));
+ }
+ const maxTime=zurichInput(Date.now()).slice(0,16);
  const finished=!walk||walk.status==='ended';
  const changed=!walk||start!==initial.start||end!==initial.end||distance!==initial.distance||minutes!==initial.minutes;
 
@@ -27,8 +35,9 @@ export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeD
   if(routeChanged&&!parseWalkRoute(routeDraft?.points)){setError('Mark at least two points on the route, up to 2,000.');return;}
   let details;
   if(finished&&changed){
-   const startedAt=walk&&start===initial.start?new Date(walk.startedAt).toISOString():fromZurichInput(start,walk?.startedAt),endedAt=walk?.endedAt&&end===initial.end?new Date(walk.endedAt).toISOString():fromZurichInput(end,walk?.endedAt??undefined);
-   if(!startedAt||!endedAt){setError('Choose valid Zürich times. That time may not exist on a clock-change day.');return;}
+   const times=walkEditTimes(start,end,walk);
+   if(!times){setError('Choose valid Zürich times. That time may not exist on a clock-change day.');return;}
+   const {startedAt,endedAt}=times;
    if(distance.trim()===''||minutes.trim()===''){setError('Enter the distance and walking time. Use 0 if unknown.');return;}
    const result=parseWalkDetails({startedAt,endedAt,distance:Number(distance)*1000,duration:Number(minutes)*60});
    if(!result.details){setError(result.error);return;}details=result.details;
@@ -50,7 +59,7 @@ export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeD
    <fieldset disabled={busy} className="upload-fields">
     <label className="field walk-inline-title"><span className="sr-only">Walk name</span>{number&&<span className="walk-detail-number" aria-hidden="true">{number}</span>}<input autoFocus required maxLength={100} placeholder="Title" value={title} onChange={e=>setTitle(e.target.value)}/></label>
     {finished?<>
-     <div className="walk-editor-time"><label className="field">Started<input type="datetime-local" required step="60" value={start} onChange={e=>setStart(e.target.value)}/></label><label className="field">Finished<input type="datetime-local" required step="60" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
+     <div className="walk-editor-time"><div className="field" role="group" aria-label="Started"><span>Started</span><DateTimeWheel value={start} max={maxTime} min="1970-01-01T00:00" onChange={v=>changeTime('start',v)}/></div><div className="field" role="group" aria-label="Finished"><span>Finished</span><DateTimeWheel value={end} max={maxTime} min="1970-01-01T00:00" onChange={v=>changeTime('end',v)}/></div></div>
      <p className="walk-editor-note">Dates and times in Zürich.</p>
      <label className="field walk-description-field"><span className="sr-only">Walk description</span><textarea aria-label="Walk description" maxLength={2000} rows={3} placeholder="Description" value={description} onChange={e=>setDescription(e.target.value)}/></label>
      {(!walk||walk.mine)&&<div className="walk-route-editor"><button type="button" onClick={()=>onRouteChange({points:routeDraft?.points??(walk?.path??[]).map(p=>[p[0],p[1]]),picking:!routeDraft?.picking})}>{routeDraft?.picking?'Finish marking route':'Mark route on map'}</button>{routeDraft&&<span>{routeDraft.points.length} points</span>}</div>}

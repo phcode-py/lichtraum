@@ -1,7 +1,7 @@
 // node --experimental-strip-types --test tests/walk-details.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWalkDetails,zurichInput,fromZurichInput} from '../lib/walk-details.ts';
+import {parseWalkDetails,zurichInput,fromZurichInput,walkEditTimes} from '../lib/walk-details.ts';
 const now=Date.parse('2026-11-17T12:00:00Z');
 const details={startedAt:'2026-11-15T13:00:00Z',endedAt:'2026-11-15T14:00:00Z',distance:4200,duration:2700};
 test('finished walks accept time spent walking separately from elapsed time',()=>{
@@ -28,4 +28,16 @@ test('clock changes reject nonexistent times and preserve the recorded repeated 
  assert.equal(fromZurichInput('2026-10-25T02:30'),'2026-10-25T00:30:00.000Z');
  const spring=parseWalkDetails({startedAt:fromZurichInput('2026-03-29T01:30'),endedAt:fromZurichInput('2026-03-29T03:30'),distance:4000,duration:3600},now);
  assert.equal(spring.details.duration,3600);
+});
+
+test('edited walk times update elapsed minutes across dates and clock changes',()=>{
+ assert.equal(walkEditTimes('2026-11-15T23:30','2026-11-16T00:45').minutes,75);
+ assert.equal(walkEditTimes('2026-03-29T01:30','2026-03-29T03:30').minutes,60);
+ assert.equal(walkEditTimes('2026-03-29T02:30','2026-03-29T03:30'),null);
+ assert.equal(walkEditTimes('2026-11-15T14:00','2026-11-15T13:00').minutes,null);
+ const recorded={startedAt:Date.parse('2026-10-25T01:30:17Z'),endedAt:Date.parse('2026-10-25T02:00:47Z')};
+ assert.equal(walkEditTimes('','2026-10-25T03:00',recorded),null);
+ const result=walkEditTimes('2026-10-25T02:30','2026-10-25T03:00',recorded);
+ assert.equal(result.startedAt,new Date(recorded.startedAt).toISOString());
+ assert.equal(result.minutes,30.5);
 });

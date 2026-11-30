@@ -37,3 +37,12 @@ export function fromZurichInput(value:string, preferred?:number):string|null {
   }
   return null;
 }
+
+/** Resolve edited wheel values while preserving untouched recorded seconds and repeated autumn hours. */
+export function walkEditTimes(start:string,end:string,recorded?:{startedAt:number;endedAt:number|null}){
+ const resolve=(value:string,original?:number|null)=>!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)?null:original!=null&&zurichInput(original).slice(0,value.length)===value?new Date(original).toISOString():fromZurichInput(value,original??undefined);
+ const startedAt=resolve(start,recorded?.startedAt),endedAt=resolve(end,recorded?.endedAt);
+ if(!startedAt||!endedAt)return null;
+ const seconds=Math.round((Date.parse(endedAt)-Date.parse(startedAt))/1000);
+ return {startedAt,endedAt,minutes:seconds>0?seconds/60:null};
+}

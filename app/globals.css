@@ -1447,3 +1447,6 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .route-drawing .photo-marker,.route-drawing .chosen-point{opacity:.28!important;pointer-events:none!important;transition:opacity .2s}
 .walk-map-drawing-tools>span small{display:block;margin-top:3px;font:400 9px/1.5 'Courier New',Courier,monospace;color:#8b8b81}
 
+
+/* Give the scrolling date columns the full width of the walk paper. */
+.workspace .walk-editor-inline .walk-editor-time{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
