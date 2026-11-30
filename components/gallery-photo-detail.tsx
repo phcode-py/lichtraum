@@ -1,6 +1,7 @@
 'use client';
 import AutoVideo from './auto-video';
-import {useEffect,useRef,useState,type CSSProperties} from 'react';
+import {MainMapPinContext} from './main-map-pin';
+import {useContext,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Download,Pencil,X} from 'lucide-react';
 import {downloadMedia} from '@/lib/download';
 import PhotoConditionsCard from './photo-conditions';
@@ -18,7 +19,13 @@ export default function GalleryPhotoDetail({photo,walks,people,initialMode,onDel
  const dialog=useRef<HTMLDialogElement>(null),figure=useRef<HTMLElement>(null),notes=useRef<HTMLDivElement>(null),[editing,setEditing]=useState(initialMode==='edit'),[tracing,setTracing]=useState(false),[ratio,setRatio]=useState(1),[notesVisible,setNotesVisible]=useState(false),[notesStarted,setNotesStarted]=useState(false);
  function revealNotes(){const height=figure.current?.clientHeight||1,progress=Math.min(1,Math.max(0,(dialog.current?.scrollTop||0)/height));notes.current?.style.setProperty('--notes-offset',`${(1-progress)*100}%`);setNotesVisible(progress>=.999);setNotesStarted(progress>0);}
  function showNotes(){dialog.current?.scrollTo({top:figure.current?.clientHeight||0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
- useEffect(()=>{const node=dialog.current;if(!node)return;node.showModal();node.scrollTop=0;return()=>node.close();},[]);
+ const mainPin=useContext(MainMapPinContext),pinPicking=!!mainPin?.picking,editorScroll=useRef(0);
+ useEffect(()=>{
+  const node=dialog.current;if(!node)return;
+  if(pinPicking){editorScroll.current=node.scrollTop;node.close();return;}
+  if(!node.open){node.showModal();node.scrollTop=editorScroll.current;}
+ },[pinPicking]);
+ useEffect(()=>()=>dialog.current?.close(),[]);
  // The walk the picture belongs to, if that walk is still saved.
  const walkName=photo.walk?(walks?.find(w=>w.id===photo.walk)?.title.trim()||(walks?.some(w=>w.id===photo.walk)?'Untitled walk':'')):'';
  const types=IMAGE_TYPES.filter(t=>photo.tags?.imageTypes.includes(t.id)).map(t=>t.label);

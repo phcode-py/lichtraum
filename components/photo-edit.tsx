@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useId,useRef,useState} from 'react';
 import {ArrowUpRight,Camera,Check,MapPin,Trash2} from 'lucide-react';
 import {createClient} from '@/lib/supabase/client';
 import {MEDIA_ACCEPT,mediaError,uploadMedia} from '@/lib/media';
@@ -13,7 +13,7 @@ import PhotoTracing,{type PhotoTracingHandle} from './photo-tracing';
 import CaptureConditions from './capture-conditions';
 import {TagChoices} from './photo-tags';
 import TakenBy from './taken-by';
-import PhotoSpotPicker from './photo-spot-picker';
+import {MainMapPinContext} from './main-map-pin';
 
 type Editable={mediaType?:'photo'|'video';id:string;title:string;caption:string;url:string;category?:string;shared?:number;place?:string;lat?:number;lng?:number;walk?:string;conditions?:PhotoConditions|null;tags?:PhotoTags;createdAt?:number;author?:string;mine?:boolean;ownerId?:string};
 type Point={lat:number;lng:number};
@@ -24,7 +24,7 @@ export type EditPin={point:Point|null;picking:boolean;onStart:()=>void;onStop:()
 const sameTags=(a:PhotoTags,b:PhotoTags)=>JSON.stringify(a)===JSON.stringify(b);
 
 /** Edit your own photograph or impression with everything chosen at upload. */
-export default function PhotoEdit<T extends Editable>({photo,onSaved,onCancel,onDeleted,walks,pin,people=[],startAtCapture=false}:{startAtCapture?:boolean;photo:T;onSaved:(p:T,notice?:string)=>void;onCancel:()=>void;onDeleted?:(id:string)=>void;walks?:EditWalk[];pin?:EditPin;people?:string[]}){
+export default function PhotoEdit<T extends Editable>({photo,onSaved,onCancel,onDeleted,walks,pin:providedPin,people=[],startAtCapture=false}:{startAtCapture?:boolean;photo:T;onSaved:(p:T,notice?:string)=>void;onCancel:()=>void;onDeleted?:(id:string)=>void;walks?:EditWalk[];pin?:EditPin;people?:string[]}){
  const captureSection=useRef<HTMLDivElement>(null);
  const[captureConfirmed,setCaptureConfirmed]=useState(false);
  useEffect(()=>{if(startAtCapture){captureSection.current?.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});captureSection.current?.scrollIntoView({block:'start'})}},[startAtCapture]);
@@ -33,6 +33,8 @@ export default function PhotoEdit<T extends Editable>({photo,onSaved,onCancel,on
  const[title,setTitle]=useState(photo.title),[caption,setCaption]=useState(photo.caption),[shared,setShared]=useState(!!photo.shared);
  const located=typeof photo.lat==='number'&&Number.isFinite(photo.lat)&&typeof photo.lng==='number'&&Number.isFinite(photo.lng);
  const[place,setPlace]=useState(photo.place??''),[point,setPoint]=useState<Point|null>(located?{lat:photo.lat!,lng:photo.lng!}:null);
+ const mainPin=useContext(MainMapPinContext),editorId=useId();
+ const pin=providedPin??(mainPin?{point:mainPin.editor===editorId?mainPin.point:null,picking:mainPin.editor===editorId&&mainPin.picking,onStart:()=>{if(point)mainPin.start(editorId,point)},onStop:()=>mainPin.stop(editorId)}:undefined);
  // An older upload's date is only a suggestion until the person explicitly confirms it.
  const initialTime=photo.conditions?zurichDateTime(photo.conditions.capturedAt):photo.createdAt?zurichDateTime(photo.createdAt):'';
  const[time,setTime]=useState(initialTime);
@@ -93,7 +95,7 @@ export default function PhotoEdit<T extends Editable>({photo,onSaved,onCancel,on
   <fieldset className="detail-body photo-edit-fields" disabled={busy}>
    <label className="field field-title">Title<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label>
    {located&&<>
-    <div className="field location-field">Exact spot<p className={'pin-status '+(point?'located':'')}>{point&&<><Check size={14}/>{point.lat.toFixed(4)}° N, {point.lng.toFixed(4)}° E</>}{pin&&<button type="button" className="pin-move" aria-pressed={pin.picking} onClick={()=>pin.picking?pin.onStop():pin.onStart()}><MapPin size={14}/>{pin.picking?'Click the map…':'Move pin on the map'}</button>}</p>{!pin&&point&&<PhotoSpotPicker point={point} disabled={busy} onChange={p=>{setPoint(p);if(!places.some(x=>x.name===place)||place===autoPlace){const suggested=nearestPlace(p.lat,p.lng);setAutoPlace(suggested);setPlace(suggested)}}}/>}</div>
+    <div className="field location-field">Exact spot<p className={'pin-status '+(point?'located':'')}>{point&&<><Check size={14}/>{point.lat.toFixed(4)}° N, {point.lng.toFixed(4)}° E</>}{pin&&<button type="button" className="pin-move" aria-pressed={pin.picking} onClick={()=>pin.picking?pin.onStop():pin.onStart()}><MapPin size={14}/>{pin.picking?'Click the map…':'Move pin on the map'}</button>}</p></div>
     <label className="field">Kreis or square<select value={places.some(x=>x.name===place)?place:''} onChange={e=>{const p=places.find(x=>x.name===e.target.value);setAutoPlace('');setPlace(p?p.name:photo.place??'')}}><option value="">{place&&!places.some(x=>x.name===place)?place:'Choose a Kreis or square'}</option><optgroup label="Squares">{squares.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</optgroup><optgroup label="Kreise">{districts.map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</optgroup></select></label>
     <div ref={captureSection} className="photo-capture-edit">{time?<CaptureConditions time={time} onTime={value=>{setTime(value);setCaptureConfirmed(true)}} point={point}/>:<button type="button" className="add-capture-time" onClick={()=>setTime(zurichDateTime(Date.now()))}>Add when it was taken</button>}
      {!photo.conditions&&time&&<><p className="conditions-note">This picture has no capture record. The upload date is a starting point; set or confirm when it was actually taken.</p><label className="capture-time-confirm"><input type="checkbox" checked={captureConfirmed} onChange={e=>setCaptureConfirmed(e.target.checked)}/><span>Use this date and time for sun and weather</span></label></>}

@@ -1451,10 +1451,14 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 /* Give the scrolling date columns the full width of the walk paper. */
 .workspace .walk-editor-inline .walk-editor-time{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 
-.photo-spot-picker{margin:10px 0 0}
-.photo-spot-picker>.pin-move{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font:400 12px/1.5 var(--font-interface)}
-.photo-spot-hint{margin:9px 0;color:#8b8b81;font:11px/1.6 var(--font-interface)}
-.photo-spot-map{height:260px;width:100%;margin-top:10px;isolation:isolate}
-.photo-spot-marker{width:12px;height:12px;border-radius:50%;background:#2446e8;border:2px solid #fffffc;box-shadow:0 0 0 1px #2446e8;cursor:grab;padding:0}
-.photo-spot-marker:active{cursor:grabbing}
-.photo-spot-marker:focus-visible{outline:2px solid #2446e8;outline-offset:4px}
+
+.photo-pin-picking .workspace>.sidebar,.photo-pin-picking .walk-panel-tapes,.photo-pin-picking .detail-panel{visibility:hidden;pointer-events:none}
+.photo-pin-picking .gallery-workspace>.map-panel{pointer-events:auto;z-index:1}
+.photo-pin-picking .gallery-workspace>.map-panel>.map-tools{display:flex}
+.photo-pin-picking .chosen-point{background:#2446e8;outline-color:#2446e8;cursor:grab;padding:0}
+.photo-pin-picking .chosen-point:active{cursor:grabbing}
+.picture-pin-tools{position:fixed;left:24px;bottom:28px;z-index:950;max-width:calc(100vw - 48px);padding:14px 18px;background:#fffffcf2;font:12px/1.6 var(--font-interface);color:#818578}
+.picture-pin-tools p{margin:0 0 7px}
+.picture-pin-tools button{color:var(--blue)}
+.photo-pin-picking .photo-marker{pointer-events:none}
+.photo-pin-picking>.topbar-actions{visibility:hidden}

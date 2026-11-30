@@ -86,9 +86,11 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
  useEffect(()=>{
   const m=map.current,M=lib.current;if(!ready||!M||!m)return;
   if(!point){chosenMarker.current?.remove();chosenMarker.current=null;return;}
-  if(!chosenMarker.current){const node=document.createElement('span');node.className='chosen-point';node.setAttribute('aria-label','Selected photo location');chosenMarker.current=new M.Marker({element:node}).setLngLat([point.lng,point.lat]).addTo(m)}
+  if(!chosenMarker.current){const node=document.createElement('button');node.type='button';node.className='chosen-point';node.setAttribute('aria-label','Selected photo location');const marker=new M.Marker({element:node,draggable:picking}).setLngLat([point.lng,point.lat]).addTo(m);chosenMarker.current=marker;marker.on('dragend',()=>{if(pick.current){const p=marker.getLngLat();choose.current({lat:p.lat,lng:p.lng})}});node.addEventListener('keydown',event=>{if(!pick.current)return;const steps:Record<string,[number,number]>={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]};const step=steps[event.key];if(!step)return;event.preventDefault();event.stopPropagation();const p=m.project(marker.getLngLat()),next=m.unproject([p.x+step[0],p.y+step[1]]);choose.current({lat:next.lat,lng:next.lng})})}
   else chosenMarker.current.setLngLat([point.lng,point.lat]);
- },[ready,point]);
+  chosenMarker.current.setDraggable(picking);
+ },[ready,point,picking]);
+ useEffect(()=>{if(ready&&picking&&point)map.current?.flyTo({center:[point.lng,point.lat],zoom:17,duration:650,essential:false})},[ready,picking,point?.lat,point?.lng]);
  const selectedPhoto=photos.find(p=>p.id===selected),selectedLat=selectedPhoto?.lat,selectedLng=selectedPhoto?.lng;
  useEffect(()=>{if(selectedLat!==undefined&&selectedLng!==undefined)map.current?.flyTo({center:[selectedLng,selectedLat],zoom:16,duration:700,essential:false})},[ready,selected,selectedLat,selectedLng]);
  // Walk routes: the active walk in royal blue, others in light blue.
