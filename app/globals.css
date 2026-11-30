@@ -1064,7 +1064,7 @@ main:has(.workspace.account-paper-workspace.section-open)>.topbar-actions{displa
 .map-note-compose textarea{width:100%;min-height:60px;resize:vertical;background:none;border:0;color:#373b31;font:12px/1.5 var(--font-interface);padding:0;outline-offset:4px}
 .map-note-compose>div{display:flex;justify-content:space-between;color:var(--blue)}
 .map-sketch-settings p{margin:0 0 8px}.map-sketch-settings>label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0}.map-sketch-settings input{width:58%;accent-color:var(--blue)}.map-sketch-settings>button{color:var(--blue);padding:5px 0}
-.map-tracing-note{display:block;width:160px;max-height:95px;overflow:auto;white-space:pre-wrap;text-align:left;background:#fffffcbf;color:var(--blue);padding:7px 9px;font:11px/1.5 'Courier New',Courier,monospace;box-shadow:0 1px 5px #25282010;pointer-events:auto}
+.map-tracing-note{display:block;width:160px;max-height:none;overflow:visible;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left;background:none;color:var(--blue);padding:7px 9px;font:11px/1.5 'Courier New',Courier,monospace;pointer-events:auto}
 .map-tracing-note:disabled{opacity:1;cursor:inherit}
 @media(max-width:900px) and (min-width:721px){.map-tracing-tools{width:260px;max-width:calc(100% - 460px);right:70px}}
 @media(max-width:720px){.workspace.map-tracing-open>.sidebar,.workspace.map-tracing-open>.walk-panel-tapes{visibility:hidden;pointer-events:none}.map-tracing-tools{left:16px;right:72px;bottom:20px;width:auto;max-width:none}}
@@ -1462,3 +1462,9 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .picture-pin-tools button{color:var(--blue)}
 .photo-pin-picking .photo-marker{pointer-events:none}
 .photo-pin-picking>.topbar-actions{visibility:hidden}
+
+.map-tracing-note-box{width:160px;background:#fffffcbf;box-shadow:0 1px 5px #25282010;pointer-events:auto}
+.map-tracing-note-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap}
+.map-tracing-note-text.expanded{display:block;-webkit-line-clamp:unset;overflow:visible}
+.map-tracing-note-expand{display:flex;align-items:center;justify-content:center;width:25px;height:24px;margin:-3px 2px 1px auto;padding:3px;color:#2446e8;pointer-events:auto}
+.map-tracing-note-expand:focus-visible{outline:1px solid #2446e8;outline-offset:1px}
