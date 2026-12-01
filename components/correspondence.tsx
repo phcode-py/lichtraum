@@ -1,12 +1,13 @@
 'use client';
 import AutoVideo from './auto-video';
+import PdfReference from './pdf-reference';
 import {ImageViewButton} from './image-viewer';
 import AtlasMedia from './atlas-media';
 import PaperResize,{paperSize,type PaperSize} from './paper-resize';
-import {useContext,useCallback,useEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
-import {Camera,Video,Pencil,Plus,Info,SlidersHorizontal,Trash2,X} from 'lucide-react';
+import {useContext,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
+import {Camera,Video,Pencil,Plus,Info,FileText,SlidersHorizontal,Trash2,X} from 'lucide-react';
 import {paperCategory,type Paper,type PaperCategory,type PaperMaterial,type SheetSettings} from '@/lib/papers';
-import {REFERENCE_IMAGE_ACCEPT,REFERENCE_VIDEO_ACCEPT,referenceError,uploadPaperReference} from '@/lib/paper-references';
+import {REFERENCE_IMAGE_ACCEPT,REFERENCE_VIDEO_ACCEPT,REFERENCE_PDF_ACCEPT,referenceError,uploadPaperReference} from '@/lib/paper-references';
 
 import PaperTextEditor from './paper-text-editor';
 import PaperTags from './paper-tags';
@@ -52,12 +53,12 @@ function Receipt({zoom=1,createdAt,updatedAt,id,title,subtitle,description,posit
  return <article id={'paper-'+id} className={'board-paper'+(material==='tracing'?' tracing-paper':'')+(transient?' atlas-preview-paper':'')} style={{left:position.x,top:position.y,zIndex:layer,...(size?{width:size.width,height:size.height,minHeight:0}:{})}} onPointerDown={onFocus} aria-label={title}>
   {paperTape(id).map(({clipPath,...style},index)=><button key={index} type="button" className="paper-tape" style={style} aria-label={`Move ${title} using sticker ${index+1}`} title="Drag to move · arrow keys also work" onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onKeyDown={keyboard}><span className="paper-tape-strip" style={{clipPath}}/></button>)}
   <div className="paper-sheet-actions">{!transient&&<button type="button" className="paper-info-button" aria-label={'Information about '+title} aria-expanded={infoOpen} aria-controls={infoId} title="Paper information" onClick={()=>setInfoOpen(value=>!value)}><Info size={14}/></button>}{onClose?<button className="paper-edit-button" type="button" aria-label="Close matching atlas pictures" onClick={onClose}><X size={15}/></button>:onEdit&&<button className="paper-edit-button" type="button" aria-label={'Edit '+title} onClick={onEdit}><Pencil size={14}/></button>}</div>
-  <div className="paper-content"><header className="paper-heading">{transient&&<p>{subtitle}</p>}<h2>{titleEditor??title}</h2>{!transient&&infoOpen&&<div id={infoId} className="paper-sheet-info">{subtitle&&<p>{subtitle}</p>}<div className="paper-dates"><span><span className="paper-date-label">created</span><time>{createdAt?new Date(createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</time></span><span><span className="paper-date-label">last changed</span><time>{updatedAt?new Date(updatedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</time></span></div>{description&&<p className="paper-chat-description">{description}</p>}{tagControl}</div>}{transient&&tagControl}</header>{children}{editor}</div><PaperResize zoom={zoom} title={title} onResize={onResize} onSave={onSaveSize} onFocus={onFocus}/>
+  <div className="paper-content"><header className="paper-heading">{transient&&<p>{subtitle}</p>}<h2>{titleEditor??title}</h2>{!transient&&infoOpen&&<div id={infoId} className="paper-sheet-info">{subtitle&&<p>{subtitle}</p>}<div className="paper-dates"><span><span className="paper-date-label">created</span><time>{createdAt?new Date(createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</time></span><span><span className="paper-date-label">last changed</span><time>{updatedAt?new Date(updatedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</time></span></div>{description&&<p className="paper-chat-description">{description}</p>}</div>}{tagControl}</header>{children}{editor}</div><PaperResize zoom={zoom} title={title} onResize={onResize} onSave={onSaveSize} onFocus={onFocus}/>
  </article>;
 }
 
 export default function Correspondence({localPreview=false,photos=[],photosLoading=false,photoError='',onPhoto}:{localPreview?:boolean;photos?:GalleryPhoto[];photosLoading?:boolean;photoError?:string;onPhoto?:(photo:GalleryPhoto)=>void}={}){
- const[zoom,setZoom]=useState(1);
+ const[zoom,setZoom]=useState(1),zoomTarget=useRef(1),zoomNow=useRef(1),zoomFrame=useRef<number|null>(null),zoomAnchor=useRef<{x:number;y:number}|null>(null);
  const[sizes,setSizes]=useState<Record<string,PaperSize>>({});
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem('lichtraum-paper-sizes-v1')||'{}');if(!saved||typeof saved!=='object'||Array.isArray(saved))return;const valid:Record<string,PaperSize>={};for(const [id,value] of Object.entries(saved)){const size=value as Partial<PaperSize>|null;if(size&&typeof size.width==='number'&&typeof size.height==='number'&&Number.isFinite(size.width)&&Number.isFinite(size.height))valid[id]=paperSize(size.width,size.height)}setSizes(valid)}catch{}},[]);
  function resize(id:string,size:PaperSize){setSizes(current=>({...current,[id]:size}))}
@@ -80,12 +81,16 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
  const filterControl=useRef<HTMLDivElement>(null),filterButton=useRef<HTMLButtonElement>(null);
  const boardRevision=useRef(0);
  const layer=useRef(1),scroller=useRef<HTMLDivElement>(null),pending=useRef(new Set<string>()),positionRequests=useRef(new Map<string,Promise<void>>());
+ useEffect(()=>()=>{if(zoomFrame.current!==null)cancelAnimationFrame(zoomFrame.current)},[]);
+ useLayoutEffect(()=>{const view=scroller.current,anchor=zoomAnchor.current;if(view&&anchor)view.scrollTo({left:Math.max(0,anchor.x*zoom-view.clientWidth/2),top:Math.max(0,anchor.y*zoom-view.clientHeight/2),behavior:'instant'})},[zoom]);
  function changeZoom(value:number){
-  const next=Math.max(.4,Math.min(1.8,Math.round(value*10)/10)),view=scroller.current;
-  if(next===zoom)return;
-  const x=view?(view.scrollLeft+view.clientWidth/2)/zoom:0,y=view?(view.scrollTop+view.clientHeight/2)/zoom:0;
-  setZoom(next);
-  requestAnimationFrame(()=>view?.scrollTo({left:Math.max(0,x*next-view.clientWidth/2),top:Math.max(0,y*next-view.clientHeight/2),behavior:'instant'}));
+  const next=Math.max(.4,Math.min(1.8,Math.round(value*10)/10)),view=scroller.current,from=zoomNow.current;
+  zoomTarget.current=next;if(zoomFrame.current!==null)cancelAnimationFrame(zoomFrame.current);
+  zoomAnchor.current=view?{x:(view.scrollLeft+view.clientWidth/2)/from,y:(view.scrollTop+view.clientHeight/2)/from}:null;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){zoomNow.current=next;setZoom(next);return;}
+  const start=performance.now();
+  const animate=(time:number)=>{const progress=Math.min(1,(time-start)/220),value=from+(next-from)*(1-Math.pow(1-progress,3));zoomNow.current=value;setZoom(value);zoomFrame.current=progress<1?requestAnimationFrame(animate):null};
+  zoomFrame.current=requestAnimationFrame(animate);
  }
 
  const load=useCallback(async()=>{
@@ -210,7 +215,7 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
    {filterOpen&&<PaperFilterOptions value={filters} onChange={filterPapers} disabled={!!editing}/>}
   </div></div></header>
 
-  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=1.8} onClick={()=>changeZoom(zoom+.1)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=.4} onClick={()=>changeZoom(zoom-.1)}><span aria-hidden="true">−</span></button><button type="button" className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button></div>
+  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=1.8} onClick={()=>changeZoom(zoomTarget.current+.1)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=.4} onClick={()=>changeZoom(zoomTarget.current-.1)}><span aria-hidden="true">−</span></button><button type="button" className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button></div>
   {(error||notice)&&<div className="board-notice" role="status">{error||notice}<button onClick={load}>refresh</button></div>}
   <div className="board-scroll" ref={scroller}><div className="board-canvas" style={{width:canvasWidth,height:canvasHeight,zoom}}>
    {showAtlas&&<Receipt zoom={zoom} id="atlas-filter-preview" title="Light atlas" subtitle={photosLoading&&!photos.length?'Opening pictures…':`${matchingPhotos.length} ${matchingPhotos.length===1?'picture':'pictures'}`} transient position={atlasPosition} size={atlasSize} onResize={setAtlasSize} onSaveSize={setAtlasSize} onMove={setAtlasPosition} onSave={setAtlasPosition} onFocus={()=>focus('atlas-filter-preview')} layer={layers['atlas-filter-preview']??2} onClose={()=>setAtlasDismissed(true)} tagControl={<p className="atlas-preview-tags">{previewLabels.join(' · ')}</p>}>
@@ -225,8 +230,8 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
    {activeFilters>0&&!draft&&!loading&&!paperMatchesFilters({title:settings.room?.title??'Messages',category:'messages',material:settings.room?.material},paperTags.room,filters)&&!papers.some(p=>paperMatchesFilters(p,paperTags[p.id],filters))&&<div className="paper-filter-empty"><p>No sheets match these filters.</p><button type="button" onClick={()=>filterPapers(emptyPaperFilters())}>show all papers</button></div>}
    {draft&&receipt(draft.id,'New paper','',<div className="paper-notes paper-draft-body" ref={draftBody}>
     <PaperTextEditor value={draftText} onChange={setDraftText} label="New paper text" disabled={saving}/>
-    {draftPreview&&<div className="paper-reference-draft">{draftFile?.type.startsWith('video/')?<AutoVideo src={draftPreview} controls playsInline aria-label="Selected reference video"/>:<ImageViewButton url={draftPreview} title="Selected reference image"><img src={draftPreview} alt="Selected reference image"/></ImageViewButton>}<button type="button" className="paper-reference-remove" aria-label="Remove selected reference" disabled={saving} onClick={()=>{setDraftFile(null);draftUpload.current=null}}><X size={13}/></button></div>}
-    <div className="paper-add-actions"><button type="button" className="paper-write" title="Write a note" aria-label="Write a note" disabled={saving} onClick={()=>draftBody.current?.querySelector<HTMLElement>('[contenteditable]')?.focus()}><Plus size={14} aria-hidden="true"/></button><label className="paper-reference-add" title="Add reference image"><Camera size={14} aria-hidden="true"/><input type="file" accept={REFERENCE_IMAGE_ACCEPT} aria-label="Choose reference image" disabled={saving} onChange={e=>{chooseDraftFile(e.target.files?.[0]);e.currentTarget.value=''}}/></label><label className="paper-reference-add" title="Add a video"><Video size={14} aria-hidden="true"/><input type="file" accept={REFERENCE_VIDEO_ACCEPT} aria-label="Choose reference video" disabled={saving} onChange={e=>{chooseDraftFile(e.target.files?.[0]);e.currentTarget.value=''}}/></label></div>
+    {draftPreview&&<div className="paper-reference-draft">{draftFile?.type==='application/pdf'?<PdfReference url={draftPreview} title={draftFile.name}/>:draftFile?.type.startsWith('video/')?<AutoVideo src={draftPreview} controls playsInline aria-label="Selected reference video"/>:<ImageViewButton url={draftPreview} title="Selected reference image"><img src={draftPreview} alt="Selected reference image"/></ImageViewButton>}<button type="button" className="paper-reference-remove" aria-label="Remove selected reference" disabled={saving} onClick={()=>{setDraftFile(null);draftUpload.current=null}}><X size={13}/></button></div>}
+    <div className="paper-add-actions"><button type="button" className="paper-write" title="Write a note" aria-label="Write a note" disabled={saving} onClick={()=>draftBody.current?.querySelector<HTMLElement>('[contenteditable]')?.focus()}><Plus size={14} aria-hidden="true"/></button><label className="paper-reference-add" title="Add reference image"><Camera size={14} aria-hidden="true"/><input type="file" accept={REFERENCE_IMAGE_ACCEPT} aria-label="Choose reference image" disabled={saving} onChange={e=>{chooseDraftFile(e.target.files?.[0]);e.currentTarget.value=''}}/></label><label className="paper-reference-add" title="Add a video"><Video size={14} aria-hidden="true"/><input type="file" accept={REFERENCE_VIDEO_ACCEPT} aria-label="Choose reference video" disabled={saving} onChange={e=>{chooseDraftFile(e.target.files?.[0]);e.currentTarget.value=''}}/></label><label className="paper-reference-add" title="Add a PDF"><FileText size={14} aria-hidden="true"/><input type="file" accept={REFERENCE_PDF_ACCEPT} aria-label="Choose PDF" disabled={saving} onChange={e=>{chooseDraftFile(e.target.files?.[0]);e.currentTarget.value=''}}/></label></div>
    </div>,material)}
   </div></div>
 

@@ -1500,3 +1500,29 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .paper-sheet-info>p{margin:0 0 6px}
 .paper-sheet-info .paper-dates{margin-top:0}
 .correspondence-board .paper-entry:first-child>.paper-reference{margin-top:0}
+
+.paper-pdf-preview{position:relative;width:100%;height:280px;background:#eeefe9;margin:10px 0}
+.paper-pdf-preview object{display:block;width:100%;height:100%;pointer-events:none}
+.paper-pdf-open{position:absolute;inset:0;width:100%;height:100%;background:transparent;text-align:left;color:var(--blue)}
+.paper-pdf-open>span{position:absolute;bottom:8px;left:8px;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#fffffcf2;font-size:11px}
+.pdf-reader{position:fixed;inset:20px;width:calc(100vw - 40px);height:calc(100dvh - 40px);max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fafaf7;color:var(--blue)}
+.pdf-reader::backdrop{background:#fafaf7b3;backdrop-filter:blur(5px)}
+.pdf-reader[open]{display:flex;flex-direction:column}
+.pdf-reader>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;font-size:13px}
+.pdf-reader>header>div{display:flex;align-items:center;gap:18px}
+.pdf-reader iframe{border:0;width:100%;flex:1;min-height:0;background:#eeefe9}
+.pdf-reader>footer{padding:8px 18px;font-size:11px}
+.pdf-reader>footer a{display:inline-flex;align-items:center;gap:5px}
+
+.correspondence-board .paper-content,.correspondence-board .paper-entries{scrollbar-width:none}
+.correspondence-board .paper-content::-webkit-scrollbar,.correspondence-board .paper-entries::-webkit-scrollbar{display:none}
+.pdf-page-view{width:100%;min-height:100px;color:#8b8b81;font-size:12px}
+.pdf-page-view canvas{display:block;width:100%;height:auto;background:white}
+.paper-pdf-preview{overflow:hidden}
+.pdf-reader-pages{flex:1;min-height:0;overflow:auto;padding:12px;background:#eeefe9;scrollbar-width:none}
+.pdf-reader-pages::-webkit-scrollbar{display:none}
+.pdf-reader-pages .pdf-page-view{max-width:900px;margin:0 auto}
+.pdf-reader>footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pdf-page-controls{display:flex;align-items:center;gap:12px}
+.pdf-page-controls button{display:flex;color:var(--blue);padding:4px}
+.pdf-page-controls button:disabled{opacity:.3}

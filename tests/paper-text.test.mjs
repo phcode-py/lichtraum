@@ -28,3 +28,17 @@ test('paper reference videos enforce type, size and ownership, and return playab
 test('media can have no visible caption and user-written captions are retained',()=>{
  assert.equal(referenceCaption(REFERENCE_ONLY_CONTENT,true),'');assert.equal(referenceCaption('Light on water',true),'Light on water');assert.equal(referenceCaption(REFERENCE_ONLY_CONTENT,false),REFERENCE_ONLY_CONTENT);
 });
+
+test('PDF references enforce ownership, size and matching MIME, then return PDF media',async()=>{
+ const key='owner/12345678-1234-1234-1234-123456789abc.pdf';
+ assert.equal(referenceError({type:'application/pdf',size:50*1024*1024}),'');
+ assert.ok(referenceError({type:'application/pdf',size:50*1024*1024+1}));
+ assert.ok(referenceError({type:'application/pdf',size:0}));
+ assert.equal(validReferenceKey(key,'owner'),true);assert.equal(validReferenceKey(key,'other'),false);
+ const fake=type=>({storage:{from:()=>({info:async()=>({data:{size:100,contentType:type}}),createSignedUrls:async keys=>({data:keys.map(path=>({path,signedUrl:'https://preview.invalid/'+path}))})})}});
+ assert.equal(await referenceExists(fake('application/pdf'),key),true);
+ assert.equal(await referenceExists(fake('image/jpeg'),key),false);
+ assert.equal(await referenceExists(fake('application/pdf'),key.replace('.pdf','.mp4')),false);
+ const [note]=await noteMessages(fake('application/pdf'),[{id:'pdf',owner:'owner',author_name:'Architect',content:'Plan',created_at:'2026-12-01T12:00:00Z',image_key:key}],'owner');
+ assert.equal(note.mediaType,'pdf');assert.match(note.imageUrl,/\.pdf$/);
+});

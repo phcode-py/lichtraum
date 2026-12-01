@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   try { payload = await request.json(); } catch { return Response.json({ error: 'Invalid request.' }, { status: 400 }); }
   if(!payload||typeof payload!=='object'||Array.isArray(payload))return Response.json({error:'Invalid request.'},{status:400});
   const imageKey=payload.imageKey;
-  if(imageKey!==undefined&&(!validReferenceKey(imageKey,user.id)||!await referenceExists(supabase,imageKey)))return Response.json({error:'Upload a valid reference image first.'},{status:400});
+  if(imageKey!==undefined&&(!validReferenceKey(imageKey,user.id)||!await referenceExists(supabase,imageKey)))return Response.json({error:'Upload a valid reference file first.'},{status:400});
   const content=(typeof payload.content==='string'?payload.content.trim():'')||(imageKey?REFERENCE_ONLY_CONTENT:'');
   if(!content||content.length>800)return Response.json({error:'Write a note of 1–800 characters or add a reference image.'},{status:400});
 

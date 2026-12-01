@@ -23,7 +23,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  let body;try{body=await request.json()}catch{return Response.json({error:'Invalid request.'},{status:400})}
  if(!body||typeof body!=='object'||Array.isArray(body))return Response.json({error:'Invalid request.'},{status:400});
  const imageKey=body.imageKey;
- if(imageKey!==undefined&&(!validReferenceKey(imageKey,user.id)||!await referenceExists(db,imageKey)))return Response.json({error:'Upload a valid reference image first.'},{status:400});
+ if(imageKey!==undefined&&(!validReferenceKey(imageKey,user.id)||!await referenceExists(db,imageKey)))return Response.json({error:'Upload a valid reference file first.'},{status:400});
  const content=(typeof body.content==='string'?body.content.trim():'')||(imageKey?REFERENCE_ONLY_CONTENT:'');
  if(!content||content.length>800)return Response.json({error:'Write an entry of 1–800 characters or add a reference image.'},{status:400});
  const {id}=await params;
