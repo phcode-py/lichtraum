@@ -1123,7 +1123,7 @@ main:has(.navigation-trigger[aria-expanded=true]) .account-side-label{visibility
 @media(prefers-reduced-motion:reduce){.navigation-sheet>button.navigation-heading,.navigation-sheet>button.navigation-heading::after{transition:none}}
 
 /* Working notes reuse the atlas tag vocabulary without moving any sheets. */
-.paper-filter-expanded{width:286px;max-width:calc(100vw - 40px);max-height:min(72dvh,700px);overflow-y:auto;padding:18px 20px;overscroll-behavior:contain;scrollbar-width:thin}
+.paper-filter-expanded{width:min(780px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:none;overflow:visible;padding:18px 20px}
 .paper-filter-expanded fieldset{border:0;padding:0;margin:16px 0 22px;min-width:0}
 .paper-filter-expanded legend{float:none;width:auto;font:10px/1.6 'Courier New',Courier,monospace;color:#8b8b81;letter-spacing:0;margin:0 0 10px}
 .paper-filter-expanded label{font-size:11px;line-height:1.6;margin:9px 0}
@@ -1468,3 +1468,15 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .map-tracing-note-text.expanded{display:block;-webkit-line-clamp:unset;overflow:visible}
 .map-tracing-note-expand{display:flex;align-items:center;justify-content:center;width:25px;height:24px;margin:-3px 2px 1px auto;padding:3px;color:#2446e8;pointer-events:auto}
 .map-tracing-note-expand:focus-visible{outline:1px solid #2446e8;outline-offset:1px}
+
+.paper-filter-topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 24px;margin-top:18px}
+.paper-filter-topics fieldset{margin:0}
+.paper-filter-topics label{min-height:24px;margin:4px 0;align-items:flex-start}
+.paper-filter-topics input{flex-shrink:0;margin-top:3px}
+.paper-filter-paged{width:min(340px,calc(100vw - 40px))}
+.paper-filter-paged .paper-filter-topics{grid-template-columns:minmax(0,1fr)}
+.paper-filter-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;color:#92968d;font:10px/1.6 'Courier New',Courier,monospace}
+.paper-filter-pages button{display:grid;place-items:center;width:28px;height:28px;color:var(--blue)}
+.paper-filter-pages button:disabled{opacity:.25}
+@media(max-width:720px){.paper-filter-topics{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}}
+@media(max-width:460px){.paper-filter-topics{grid-template-columns:minmax(0,1fr)}}
