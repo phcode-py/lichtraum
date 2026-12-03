@@ -10,17 +10,48 @@ code=code.replaceAll('@/lib/supabase/server',server).replaceAll('@/lib/walk-part
 const {GET,POST}=await import(moduleURL(code));
 const targetId='11111111-1111-4111-8111-111111111111',sourceId='22222222-2222-4222-8222-222222222222';
 const request=(body={targetId,sourceId})=>new Request('http://localhost/api/walks/combine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-test('temporary tool denies signed-out, other-account and cross-origin requests before calling storage',async()=>{
- const previous=process.env.WALK_COMBINE_USER_ID;let calls=0;
- globalThis.combineTest={user:null,crossOrigin:false,db:{rpc:()=>{calls++;throw Error('must not run')}}};
- try{process.env.WALK_COMBINE_USER_ID=targetId;assert.equal((await POST(request())).status,401);globalThis.combineTest.user={id:sourceId};assert.equal((await GET()).json instanceof Function,true);assert.deepEqual(await (await GET()).json(),{available:false});assert.equal((await POST(request())).status,403);
- globalThis.combineTest.user={id:targetId};globalThis.combineTest.crossOrigin=true;assert.equal((await POST(request())).status,403);assert.equal(calls,0);
+// Fake Supabase: `allowed` is what the access list in the database answers for the signed-in account.
+function fakeDb(state){
+ return {rpc:(name,args)=>{state.calls.push(name);
+  if(name==='can_combine_walks')return Promise.resolve(state.accessError?{data:null,error:{code:'PGRST202'}}:{data:state.allowed,error:null});
+  if(name==='combine_owned_walks')return {single:async()=>state.combine(args)};
+  throw Error('unexpected rpc '+name)}};
+}
+test('access comes only from the Supabase list; no website setting is consulted',async()=>{
+ const previous=process.env.WALK_COMBINE_USER_ID;process.env.WALK_COMBINE_USER_ID=sourceId; // a stale setting must not matter
+ const state={allowed:false,calls:[],combine:()=>{throw Error('must not run')}};
+ globalThis.combineTest={user:{id:targetId},crossOrigin:false,db:fakeDb(state)};
+ try{
+  assert.deepEqual(await (await GET()).json(),{available:false});
+  assert.equal((await POST(request())).status,403);
+  state.allowed=true;
+  assert.deepEqual(await (await GET()).json(),{available:true});
+  state.accessError=true;
+  assert.deepEqual(await (await GET()).json(),{available:false},'a missing database check hides the tool');
+  assert.equal((await POST(request())).status,403);
+  assert.ok(!state.calls.includes('combine_owned_walks'));
  }finally{if(previous===undefined)delete process.env.WALK_COMBINE_USER_ID;else process.env.WALK_COMBINE_USER_ID=previous;delete globalThis.combineTest}
 });
-test('valid owner requests use one atomic combine call and preserve limit errors',async()=>{
- const previous=process.env.WALK_COMBINE_USER_ID;let calls=[];
- globalThis.combineTest={user:{id:targetId},crossOrigin:false,db:{rpc:(name,args)=>{calls.push({name,args});return{single:async()=>({data:null,error:{code:'22023',message:'The tracing papers are too large to combine.'}})}}}};
- try{process.env.WALK_COMBINE_USER_ID=targetId;assert.equal((await POST(request({targetId,sourceId:targetId}))).status,400);assert.equal(calls.length,0);const response=await POST(request());assert.equal(response.status,409);assert.match((await response.json()).error,/tracing papers/);assert.deepEqual(calls,[{name:'combine_owned_walks',args:{target_id:targetId,source_id:sourceId}}]);
- delete process.env.WALK_COMBINE_USER_ID;assert.deepEqual(await (await GET()).json(),{available:false});assert.equal((await POST(request())).status,403);assert.equal(calls.length,1);
- }finally{if(previous===undefined)delete process.env.WALK_COMBINE_USER_ID;else process.env.WALK_COMBINE_USER_ID=previous;delete globalThis.combineTest}
+test('signed-out and cross-origin requests are refused before any database call',async()=>{
+ const state={allowed:true,calls:[],combine:()=>{throw Error('must not run')}};
+ globalThis.combineTest={user:null,crossOrigin:false,db:fakeDb(state)};
+ try{
+  assert.equal((await POST(request())).status,401);
+  assert.deepEqual(await (await GET()).json(),{available:false});
+  globalThis.combineTest.user={id:targetId};globalThis.combineTest.crossOrigin=true;
+  assert.equal((await POST(request())).status,403);
+  assert.equal(state.calls.length,0);
+ }finally{delete globalThis.combineTest}
+});
+test('allowed accounts use one atomic combine call and keep limit errors',async()=>{
+ const state={allowed:true,calls:[],combine:()=>({data:null,error:{code:'22023',message:'The tracing papers are too large to combine.'}})};
+ globalThis.combineTest={user:{id:targetId},crossOrigin:false,db:fakeDb(state)};
+ try{
+  assert.equal((await POST(request({targetId,sourceId:targetId}))).status,400);
+  assert.ok(!state.calls.includes('combine_owned_walks'));
+  const response=await POST(request());
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/tracing papers/);
+  assert.equal(state.calls.filter(c=>c==='combine_owned_walks').length,1);
+ }finally{delete globalThis.combineTest}
 });

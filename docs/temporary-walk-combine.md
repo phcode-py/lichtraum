@@ -1,6 +1,6 @@
 # Temporary walk combining — for Philipp
 
-Prepared locally; no live walk has been changed and the migration has not been applied.
+**Status (3 December 2026):** both migrations are applied and Lena's account is on the access list. Access is managed in Supabase only; there is no Vercel/website setting.
 
 This is a temporary tool for Lena's account. It appears in the editor of a finished walk after it is enabled. It combines two finished walks created by the same account, keeps the walk currently being edited, and removes the other walk from the list. Participants alone cannot combine walks.
 
@@ -11,12 +11,18 @@ Route recordings are ordered by their start time, with distinct segments so gaps
 ## Enable after review
 
 1. Review and test `supabase/migrations/20261203000000_combine_walks.sql` against a disposable database with existing walk, member admission, participant, description and map tracing migrations. Check rollback on all limits, same/different author layers, private/shared photos, unauthorized callers and competing combines. No live data should be used for testing.
-2. Apply the migration through the normal process. It adds only an empty access table and a function; it does not run a combine.
-3. Configure the server-only `WALK_COMBINE_USER_ID` to Lena's verified account UUID, and add that same UUID to `public.temporary_walk_combine_access` using the database administrator. Do not use email addresses or publish the setting in a `NEXT_PUBLIC_` variable. Both gates are required; the database gate also protects direct RPC calls.
+2. Apply the migrations through the normal process: `20261203000000_combine_walks.sql` (empty access table + combine function) and `20261203010000_combine_walks_access_check.sql` (the yes/no check the website uses to show the tool). Neither runs a combine.
+3. Switch the tool on for an account in Supabase only, using the database administrator:
+   ```sql
+   insert into public.temporary_walk_combine_access (user_id) values ('<account uuid>');
+   ```
+   The website asks the database (`can_combine_walks()`) whether to show the tool, and the combine function checks the same list again, so direct database calls are protected too. No redeploy is needed.
 4. Confirm the control is absent for every other account, and that only two finished, owned walks can be selected.
 
 ## Remove later
 
-Remove `WALK_COMBINE_USER_ID` and revoke Lena's row in the temporary access table. The UI disappears and both API and direct database calls are disabled. Already combined walks remain usable. The UI is isolated in `components/walk-combine.tsx`; remove its import/render in `walk-editor.tsx` when permanently retiring it. Do not delete any walks, photographs, files or tracing layers during retirement.
+Remove the account's row from the access list:
+```sql
+delete from public.temporary_walk_combine_access where user_id = '<account uuid>';
+``` The UI disappears and both API and direct database calls are disabled. Already combined walks remain usable. The UI is isolated in `components/walk-combine.tsx`; remove its import/render in `walk-editor.tsx` when permanently retiring it. Do not delete any walks, photographs, files or tracing layers during retirement.
 
-No database setup has been applied or message sent to Philipp by the local coding session.
