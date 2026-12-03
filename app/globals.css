@@ -1526,3 +1526,11 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .pdf-page-controls{display:flex;align-items:center;gap:12px}
 .pdf-page-controls button{display:flex;color:var(--blue);padding:4px}
 .pdf-page-controls button:disabled{opacity:.3}
+.walk-combine{margin-top:24px;padding-top:8px;color:var(--blue);font-size:11px}
+.walk-combine-toggle,.walk-combine-submit{display:inline-flex;align-items:center;gap:8px;padding:6px 0}
+.walk-combine-body{padding-top:12px;color:#858578;font:10px/1.7 'Courier New',Courier,monospace}
+.walk-combine-body select{width:100%;margin-top:8px;padding:10px 7px;background:transparent;border:1px solid #d9ddd3;border-radius:0;color:#4d5548;font:11px var(--font-interface)}
+.walk-combine-body p{margin:12px 0}
+.walk-combine-body .walk-combine-name{font:14px/1.4 var(--font-interface);color:#171717}
+.walk-combine-totals{display:flex;gap:24px;font:18px/1.4 var(--font-interface);color:var(--blue)}
+.walk-combine-submit{color:var(--blue);font:11px var(--font-interface)}

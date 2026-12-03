@@ -3,11 +3,12 @@ import {useEffect,useState} from 'react';
 import {ArrowUpRight,Trash2} from 'lucide-react';
 import {parseWalkRoute,type WalkRouteDraft} from '@/lib/walk-route';
 import type {Walk} from '@/lib/walks';
+import WalkCombine from './walk-combine';
 import DateTimeWheel from './date-time-wheel';
 import {walkEditTimes,parseWalkDetails,zurichInput} from '@/lib/walk-details';
 
 /** One form for adding a past walk and revisiting your own existing walks. */
-export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeDraft,onRouteChange}:{routeDraft:WalkRouteDraft|null;onRouteChange:(draft:WalkRouteDraft|null)=>void;number?:string;onRemoved?:(id:string)=>void;walk?:Walk;onSaved:(walk:Walk)=>void;onClose:()=>void}) {
+export default function WalkEditor({walk,walks=[],onCombined,onSaved,onClose,onRemoved,number,routeDraft,onRouteChange}:{walks?:Walk[];onCombined?:(walk:Walk,removedId:string)=>void;routeDraft:WalkRouteDraft|null;onRouteChange:(draft:WalkRouteDraft|null)=>void;number?:string;onRemoved?:(id:string)=>void;walk?:Walk;onSaved:(walk:Walk)=>void;onClose:()=>void}) {
  const [confirmRemove,setConfirmRemove]=useState(false),[description,setDescription]=useState(walk?.description??'');
  const [initial]=useState(()=>{
   const end=walk?.endedAt??Math.floor((Date.now()-86_400_000)/60_000)*60_000;
@@ -72,5 +73,6 @@ export default function WalkEditor({walk,onSaved,onClose,onRemoved,number,routeD
    {confirmRemove&&<div className="walk-remove-confirmation"><p>Remove this walk and its route? Photographs will stay in the light atlas.</p><button type="button" disabled={busy} onClick={()=>setConfirmRemove(false)}>keep walk</button><button type="button" disabled={busy} onClick={remove}>{busy?'removing…':'remove walk'}</button></div>}
    <div className="manage-actions">{walk?.mine&&onRemoved&&walk.status==='ended'&&<button className="walk-editor-remove" type="button" aria-label={'Remove '+(walk.title||'walk')} title="Remove walk" disabled={busy} onClick={()=>setConfirmRemove(v=>!v)}><Trash2 size={16}/></button>}<button type="button" disabled={busy} onClick={onClose}>cancel</button><button disabled={busy||!title.trim()}>{busy?'saving…':walk?'save changes':'add past walk'}<ArrowUpRight size={15}/></button></div>
   </form>
+  {walk&&onCombined&&<WalkCombine onBusyChange={setBusy} walk={walk} walks={walks} disabled={busy||changed||routeChanged||title!==walk.title||description!==(walk.description??'')||shared!==walk.shared} onCombined={(combined,removedId)=>{onRouteChange(null);onCombined(combined,removedId);onClose()}}/>}
  </div>;
 }
