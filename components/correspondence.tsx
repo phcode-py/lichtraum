@@ -36,7 +36,9 @@ function paperTape(id:string):CSSProperties[]{
  for(let i=extra.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[extra[i],extra[j]]=[extra[j],extra[i]]}
  return ['top-left','top-right',...extra].slice(0,count).map(edge=>{
   const width=14+random()*5,height=37+random()*12;
-  const style:CSSProperties={width,height,transform:`rotate(${random()*20-10}deg)`,clipPath:`polygon(0 ${random()*5}%,${96+random()*4}% 0,100% ${95+random()*5}%,${random()*5}% 100%)`};
+  const style:CSSProperties={width,height,transform:`rotate(${random()*20-10}deg)`,clipPath:`polygon(2% ${random()*3}%,24% 1%,45% 3%,68% 0,98% ${random()*3}%,98% ${95+random()*4}%,76% 97%,53% 100%,28% 97%,2% ${96+random()*3}%)`};
+  const variant=Math.floor(width*10)%3;
+  if(variant)Object.assign(style,{'--blue-tape-surface':`url('/textures/blue-masking-tape-${variant+1}.svg')`,'--blue-tape-edge':`url('/textures/masking-tape-edge-${variant+1}.svg')`});
   if(edge==='side'){style.left=random()>.5?'-8px':'calc(100% - 8px)';style.top=`${35+random()*28}%`}
   else{style.left=`${edge.endsWith('left')?12+random()*12:73+random()*12}%`;if(edge.startsWith('top'))style.top=-height*(.4+random()*.12);else style.bottom=-height*(.4+random()*.12)}
   return style;
@@ -194,7 +196,7 @@ export default function Correspondence({walks=[],localPreview=false,photos=[],ph
   const active=editing?.id===id;
   return <Receipt zoom={zoom}
    onEdit={()=>editPaper(papers.find(p=>p.id===id)??{id,title:name,material:sheetMaterial,shared:true,mine:true,author:'',x:positions[id]?.x??0,y:positions[id]?.y??0,createdAt:0})}
-   tagControl={!active&&!id.startsWith('draft-')?<><PaperTags id={id} value={paperTags[id]??emptyTags()} available={tagsAvailable} onSaved={tags=>{boardRevision.current+=1;setPaperTags(values=>({...values,[id]:tags}))}}/><PaperWalk id={id} value={paperWalks[id]??''} walks={walks} available={walkLinksAvailable} onSaved={walkId=>{boardRevision.current+=1;setPaperWalks(values=>({...values,[id]:walkId}))}}/></>:undefined}
+   tagControl={!active&&!id.startsWith('draft-')?<><PaperTags id={id} value={paperTags[id]??emptyTags()} available={tagsAvailable} onSaved={tags=>{boardRevision.current+=1;setPaperTags(values=>({...values,[id]:tags}))}}><PaperWalk id={id} value={paperWalks[id]??''} walks={walks} available={walkLinksAvailable} onSaved={walkId=>{boardRevision.current+=1;setPaperWalks(values=>({...values,[id]:walkId}))}}/></PaperTags></>:undefined}
    description={id==='room'?'chat of Lena and Mona':undefined} createdAt={id==='room'?roomDates.createdAt:(draft?.id===id?draft:papers.find(p=>p.id===id))?.createdAt} updatedAt={id==='room'?roomDates.updatedAt:papers.find(p=>p.id===id)?.updatedAt} material={active?material:sheetMaterial} key={id} id={id} title={name}
    subtitle={subtitle.split('/')[0].trim().padStart(3,'0')}
    titleEditor={active?<textarea className="paper-title-editor" aria-label="Paper title" placeholder={draft?'Paper title…':undefined} autoFocus rows={1} maxLength={80} value={title} disabled={saving} ref={node=>{if(node){node.style.height='auto';node.style.height=node.scrollHeight+'px'}}} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();cancelEdit()}}}/>:undefined}

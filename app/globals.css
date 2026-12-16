@@ -1544,7 +1544,7 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .paper-walk select{width:100%;margin-top:8px;padding:7px 0;background:none;border:0;color:#858578;font:11px var(--font-interface)}
 /* Selection controls share the circular blue mark used across the map interface. */
 :root input[type="checkbox"]{-webkit-appearance:none;appearance:none;display:inline-block;flex-shrink:0;width:13px;height:13px;min-width:13px;min-height:13px;padding:0;border:1px solid #8b9085;border-radius:50%;background:transparent;vertical-align:middle;cursor:pointer}
-:root input[type="checkbox"]:checked{border-color:var(--blue);background-color:var(--blue);background-image:radial-gradient(circle,#fff 0 2px,transparent 2.5px)}
+:root input[type="checkbox"]:checked{border-color:var(--blue);background-color:var(--blue);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m3 7 2.5 2.5L11 4' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:100% 100%}
 :root input[type="checkbox"]:indeterminate{border-color:var(--blue);background:linear-gradient(#fff,#fff) center/6px 1px no-repeat var(--blue)}
 :root input[type="checkbox"]:disabled{cursor:default;opacity:.45}
 @media(forced-colors:active){:root input[type="checkbox"]{appearance:auto;background:none}}
@@ -1563,3 +1563,25 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .atlas-map-filter-panel fieldset{margin:0 0 22px;padding:0;border:0}
 .atlas-map-filter-panel legend{font:10px/1.5 'Courier New',Courier,monospace;color:#8b8b81;margin-bottom:12px}
 @media(max-width:720px){.atlas-map-filter-control{right:74px;top:88px}.atlas-map-filter-panel{right:-58px;max-height:calc(100dvh - 164px)}}
+/* Torn, lightly creased masking tape; all shading remains in the original blue. */
+:root{--blue-tape-surface:url('/textures/blue-masking-tape.svg');--blue-tape-edge:url('/textures/masking-tape-edge.svg')}
+.paper-tape-strip,.tape-face,.tape-fold,.account-tapes>span,.join-request-tape{background-color:var(--blue);background-image:var(--blue-tape-surface);background-size:100% 100%;background-repeat:no-repeat}
+.tape-face,.tape-fold,.account-tapes>span,.join-request-tape{-webkit-mask-image:var(--blue-tape-edge);mask-image:var(--blue-tape-edge);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.account-tapes>span,.join-request-tape{clip-path:none}
+.paper-tape,.walk-panel-tapes>span,.account-tapes>span,.join-request-tape{filter:drop-shadow(.5px 1px 1px #11247920)}
+.paper-tape:nth-of-type(even) .paper-tape-strip,.walk-panel-tapes>span:last-child .tape-face,.account-tapes>span:nth-child(2){background-image:var(--blue-tape-surface);background-position:center; background-size:115% 108%}
+.map-tracing-tape,.map-tracing-tape:hover:not(:disabled){background:transparent;filter:drop-shadow(.5px 1px 1px #11247920)}
+.map-tracing-tape:after{content:'';position:absolute;inset:0;pointer-events:none;background:var(--blue) var(--blue-tape-surface) center/100% 100% no-repeat;-webkit-mask:var(--blue-tape-edge) center/100% 100% no-repeat;mask:var(--blue-tape-edge) center/100% 100% no-repeat}
+.toast{background-image:url('/textures/blue-masking-tape-horizontal.svg');background-size:100% 100%;background-repeat:no-repeat}
+
+/* Map filters belong to the atlas paper, beside its browsing controls. */
+.intro .atlas-map-filter-control{position:relative;inset:auto;margin:18px 0 0;color:var(--blue)}
+.intro .atlas-map-filter-toggle{margin-left:auto;width:30px;height:30px;background:transparent;backdrop-filter:none}
+.intro .atlas-map-filter-panel{position:relative;inset:auto;width:100%;max-height:none;overflow:visible;padding:18px 0 4px;margin:8px 0 20px;background:transparent;backdrop-filter:none;box-shadow:none;border-bottom:1px solid #e0e0d8}
+
+.paper-tags-editor .paper-walk{margin:0 0 20px}.paper-walk-field{display:block;font:11px/1.5 var(--font-interface);color:#858a80}.paper-walk-field>span{color:#a0a49a}.paper-walk-field>select{display:block;width:100%;margin-top:8px}
+
+/* Different cuts and crease directions, with straight manufactured sides. */
+.paper-tape-strip{-webkit-mask:var(--blue-tape-edge) center/100% 100% no-repeat;mask:var(--blue-tape-edge) center/100% 100% no-repeat}
+.walk-panel-tapes>span:nth-child(2),.account-tapes>span:nth-child(2){--blue-tape-surface:url('/textures/blue-masking-tape-2.svg');--blue-tape-edge:url('/textures/masking-tape-edge-2.svg')}
+.account-tapes>span:nth-child(3),.join-request-tape,.map-tracing-tape{--blue-tape-surface:url('/textures/blue-masking-tape-3.svg');--blue-tape-edge:url('/textures/masking-tape-edge-3.svg')}

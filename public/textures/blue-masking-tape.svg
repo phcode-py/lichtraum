@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="360" viewBox="0 0 120 360" preserveAspectRatio="none">
+ <defs>
+  <filter id="paper" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".045 .075" numOctaves="3" seed="12" result="grain"/>
+   <feDiffuseLighting in="grain" surfaceScale="3.5" diffuseConstant="1" lighting-color="#fff" result="relief"><feDistantLight azimuth="225" elevation="55"/></feDiffuseLighting>
+   <feComposite in="SourceGraphic" in2="relief" operator="arithmetic" k1=".42" k2=".68" k3="0" k4="0"/>
+  </filter>
+ </defs>
+ <g>
+  <path fill="#2446e8" filter="url(#paper)" d="M0 0h120v360H0z"/>
+  <g fill="#1229ae" opacity=".15">
+   <path d="M0 34 46 44 120 22 61 49 0 41zM0 116 38 103 120 136 52 111 0 125zM0 230 54 216 120 238 59 222 0 242zM0 316 67 306 120 328 67 315 0 326z"/>
+   <path d="M18 0 39 91 24 178 42 258 33 360 29 269 15 176 32 90zM88 0 72 112 94 198 82 277 102 360 91 277 101 198 80 110z"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="#1029b2" stroke-width="3.2" opacity=".27" d="M-4 39Q24 31 48 47T124 31M0 118Q31 112 39 105T118 134M8 236Q42 224 59 221T125 239M0 322Q42 324 65 310T121 327M22 0Q41 64 34 94T19 177Q37 223 35 262T32 363M91 0Q70 70 76 112T99 197Q81 244 87 277T104 363"/>
+   <path stroke="#6680ff" stroke-width="1.8" opacity=".32" d="M-4 36Q24 29 48 44T124 28M0 115Q31 109 39 102T118 131M8 233Q42 221 59 218T125 236M0 319Q42 321 65 307T121 324M19 0Q38 64 31 94T16 177Q34 223 32 262T29 363M88 0Q67 70 73 112T96 197Q78 244 84 277T101 363"/>
+   <path stroke="#94a4ff" stroke-width="1.1" opacity=".19" d="M4 66 53 81 119 58M1 162 47 148 117 164M0 278 44 289 119 270M50 0 57 67 52 145 65 202 58 280 67 360"/>
+  </g>
+ </g>
+</svg>
