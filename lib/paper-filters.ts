@@ -19,5 +19,5 @@ export function paperFilterCount(filters:PaperFilters){return Number(!!filters.w
 export function hasPhotoPaperFilters(filters:PaperFilters){return filters.untagged||paperHasTags(filters.tags)}
 /** Use precisely the atlas matching rules, including saved time/weather conditions. */
 export function filterPaperPhotos(photos:GalleryPhoto[],filters:PaperFilters){
- return filterGallery(photos.filter(p=>!p.source&&(!filters.untagged||!paperHasTags(p.tags??emptyTags()))),{query:'',walk:'',types:filters.tags.imageTypes,time:filters.tags.timeOfDay,weather:filters.tags.weather,area:filters.tags.area},'uploaded-newest');
+ return filterGallery(photos.filter(p=>!p.source&&(!filters.untagged||!paperHasTags(p.tags??emptyTags()))),{query:'',walk:'',types:filters.tags.imageTypes,time:filters.tags.timeOfDay,weather:filters.tags.weather,area:filters.tags.area},'taken-newest');
 }

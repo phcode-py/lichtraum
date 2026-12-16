@@ -1542,3 +1542,24 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .paper-walk-trigger{display:flex;align-items:center;gap:6px;padding:0;font:10px/1.6 'Courier New',Courier,monospace;text-align:left}
 .paper-walk-trigger svg{flex-shrink:0}
 .paper-walk select{width:100%;margin-top:8px;padding:7px 0;background:none;border:0;color:#858578;font:11px var(--font-interface)}
+/* Selection controls share the circular blue mark used across the map interface. */
+:root input[type="checkbox"]{-webkit-appearance:none;appearance:none;display:inline-block;flex-shrink:0;width:13px;height:13px;min-width:13px;min-height:13px;padding:0;border:1px solid #8b9085;border-radius:50%;background:transparent;vertical-align:middle;cursor:pointer}
+:root input[type="checkbox"]:checked{border-color:var(--blue);background-color:var(--blue);background-image:radial-gradient(circle,#fff 0 2px,transparent 2.5px)}
+:root input[type="checkbox"]:indeterminate{border-color:var(--blue);background:linear-gradient(#fff,#fff) center/6px 1px no-repeat var(--blue)}
+:root input[type="checkbox"]:disabled{cursor:default;opacity:.45}
+@media(forced-colors:active){:root input[type="checkbox"]{appearance:auto;background:none}}
+.photo-edit-actions:has(>.delete-icon){justify-content:flex-end;flex-wrap:nowrap;gap:18px}
+.workspace .photo-edit .photo-edit-actions>button.delete-icon,.photo-edit-actions>button.delete-icon{display:grid;place-items:center;min-width:32px;padding:0;margin-right:auto;color:#9a5b4f}
+.workspace .photo-edit .photo-edit-actions>button.delete-icon:hover,.photo-edit-actions>button.delete-icon:hover{color:#b2412f}
+.atlas-map-filter-control{position:absolute;right:92px;top:105px;z-index:45;color:var(--blue)}
+.atlas-map-filter-toggle{position:relative;display:grid;place-items:center;width:44px;height:44px;background:#fafaf5e6;backdrop-filter:blur(6px);border:0}
+.atlas-map-filter-toggle>span{position:absolute;top:0;right:0;font:10px/1.2 var(--font-interface);background:var(--blue);color:#fff;border-radius:50%;padding:2px 4px}
+.atlas-map-filter-panel{position:absolute;right:0;top:52px;width:min(330px,calc(100vw - 32px));max-height:calc(100dvh - 190px);overflow:auto;padding:22px;background:#fafaf5f5;backdrop-filter:blur(12px);scrollbar-width:none;box-shadow:0 3px 20px #0000000a}
+.atlas-map-filter-panel::-webkit-scrollbar{display:none}
+.atlas-map-filter-panel>header,.atlas-map-filter-summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.atlas-map-filter-panel>header{font-size:15px;color:var(--blue);margin-bottom:14px}
+.atlas-map-filter-summary{font-size:10px;color:#8b8b81;margin-bottom:22px}
+.atlas-map-filter-summary>button{color:var(--blue);padding:0}
+.atlas-map-filter-panel fieldset{margin:0 0 22px;padding:0;border:0}
+.atlas-map-filter-panel legend{font:10px/1.5 'Courier New',Courier,monospace;color:#8b8b81;margin-bottom:12px}
+@media(max-width:720px){.atlas-map-filter-control{right:74px;top:88px}.atlas-map-filter-panel{right:-58px;max-height:calc(100dvh - 164px)}}

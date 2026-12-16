@@ -108,10 +108,11 @@ export default function PhotoEdit<T extends Editable>({photo,onSaved,onCancel,on
    <label className="share-photo"><input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/><span>Share with my walking partner</span></label>
    {error&&<p className="form-error" role="alert">{error}</p>}
    <div className="photo-edit-actions">
+    {onDeleted&&photo.mine!==false&&<button type="button" className="delete-icon" aria-label="Delete picture" title="Delete picture" aria-expanded={confirmDelete} aria-controls={editorId+'-delete'} onClick={()=>setConfirmDelete(value=>!value)}><Trash2 size={16} aria-hidden="true"/></button>}
     <button type="button" onClick={onCancel}>Cancel</button>
     <button className="primary" disabled={busy||!title.trim()||(!!time&&capturedAt===null)}>{busy?(prep!==null?`Preparing video… ${Math.round(prep*100)}%`:'Saving…'):'Save changes'}<ArrowUpRight size={14}/></button>
    </div>
-   {onDeleted&&photo.mine!==false&&<div className="photo-edit-delete">{confirmDelete?<><p>Delete this picture from the Light atlas? The photo file is removed too. This cannot be undone.</p><div><button type="button" onClick={()=>setConfirmDelete(false)}>Keep it</button><button type="button" className="danger" onClick={remove}>{busy?'Deleting…':'Delete picture'}</button></div></>:<button type="button" className="delete-icon" aria-label="Delete picture" title="Delete picture" onClick={()=>setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true"/></button>}</div>}
+   {onDeleted&&photo.mine!==false&&confirmDelete&&<div id={editorId+'-delete'} className="photo-edit-delete"><p>Delete this picture from the Light atlas? The photo file is removed too. This cannot be undone.</p><div><button type="button" onClick={()=>setConfirmDelete(false)}>Keep it</button><button type="button" className="danger" onClick={remove}>{busy?'Deleting…':'Delete picture'}</button></div></div>}
   </fieldset>
  </form>;
 }

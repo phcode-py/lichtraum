@@ -8,7 +8,7 @@ import WalkActions from './walk-actions';
 import WalkEditor from './walk-editor';
 import AtlasPictureCard from './atlas-picture-card';
 import {canEditPhoto,newestPhotoFirst,type GalleryPhoto} from '@/lib/gallery';
-import {formatDuration,type Walk} from '@/lib/walks';
+import {formatDuration,formatWalkDates,walkMinutes,type Walk} from '@/lib/walks';
 
 export type Impression=Omit<GalleryPhoto,'caption'|'lat'|'lng'>&{caption?:string;lat?:number;lng?:number};
 
@@ -32,7 +32,7 @@ export default function WalkJournal({onOpenPicture,tracingVisible,onTracingToggl
    <div className="walk-detail-dates"><time dateTime={new Date(walk.startedAt).toISOString()}>{day(walk.startedAt)}</time><span className="walk-detail-time"> {time(walk.startedAt)}{walk.endedAt?`-${day(walk.startedAt)===day(walk.endedAt)?'':day(walk.endedAt)+' · '}${time(walk.endedAt)}`:''}</span></div>
    <WalkPeople key={walk.id} walk={walk} onSaved={onSaved}/>
    {walk.description&&<p className="walk-description">{walk.description}</p>}
-   <div className="walk-stats"><div><strong>{(walk.distance/1000).toFixed(1)}</strong><span>KM / ROUTE</span></div><div><strong>{Math.round(walk.duration/60)}</strong><span>MIN / WALKING</span></div><div><strong>{String(pins.length).padStart(2,'0')}</strong><span>IMPRESSIONS</span></div></div>
+   <div className="walk-stats"><div><strong>{(walk.distance/1000).toFixed(1)}</strong><span>KM / ROUTE</span></div><div><strong>{walkMinutes(walk.duration)}</strong><span>MIN / WALKING</span></div><div><strong>{String(pins.length).padStart(2,'0')}</strong><span>IMPRESSIONS</span></div></div>
    {walk.mine&&walk.status!=='ended'&&<button className="primary walk-continue" onClick={()=>onContinue(walk)}>Continue this walk <ArrowUpRight size={14}/></button>}
    {!walk.path.length&&walk.status==='ended'&&<p className="walk-route-note">No GPS route recorded. The moments still belong here.</p>}
    <div className="walk-moment-actions">{(walk.mine||walk.canEdit)&&<button className="walk-add-moment" onClick={()=>onAddMoment(walk)}><Plus size={14} strokeWidth={3} aria-hidden="true"/><span>Add a photo or video</span></button>}
@@ -57,7 +57,7 @@ export default function WalkJournal({onOpenPicture,tracingVisible,onTracingToggl
    {walks.map((w,i)=>{const count=impressions.filter(p=>p.walk===w.id).length;return <div key={w.id} className="walk-row-with-actions"><button className="walk-row" onClick={()=>onSelect(w.id)}>
     <span className="walk-stop-index">{String(walks.length-i).padStart(3,'0')}</span>
     <div><strong>{w.title||'Untitled walk'}</strong>
-     <p>{day(w.startedAt)} · {(w.distance/1000).toFixed(1)} km · {formatDuration(w.duration)} · {count} {count===1?'impression':'impressions'}</p>
+     <p>{formatWalkDates(w)}<br/>{formatDuration(w.duration)} · {(w.distance/1000).toFixed(1)} km · {count} {count===1?'impression':'impressions'}</p>
      <span>{w.status!=='ended'?(w.mine?'In progress':`${w.author} · in progress`):w.participating?'Your shared walk':w.mine?'Your walk':w.author}</span>
     </div>
    </button><WalkActions walk={w} onEdit={()=>{onSelect(w.id);setEditing(w.id)}}/></div>;})}

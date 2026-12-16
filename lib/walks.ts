@@ -41,10 +41,17 @@ export function segments(path: WalkPoint[]): [number, number][][] {
   return lines.filter(l => l.length > 1);
 }
 
-export function formatDuration(seconds: number) {
-  const s = Math.max(0, Math.floor(seconds)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+/** Display whole minutes; retain precise seconds in the recorded walk data. */
+export function walkMinutes(seconds:number){return Math.max(0,Math.floor(Number.isFinite(seconds)?seconds/60:0))}
+export function formatDuration(seconds:number){return `${walkMinutes(seconds)} min`}
+
+/** Zürich dates and clock times, including a second date for overnight walks. */
+export function formatWalkDates(walk:Pick<Walk,'startedAt'|'endedAt'|'status'>){
+ const day=(time:number)=>new Date(time).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Zurich'});
+ const clock=(time:number)=>new Date(time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Zurich'});
+ const startDay=day(walk.startedAt);
+ const end=walk.endedAt===null?(walk.status==='paused'?'paused':walk.status==='ended'?'—':'now'):`${day(walk.endedAt)===startDay?'':day(walk.endedAt)+' · '}${clock(walk.endedAt)}`;
+ return `${startDay} · ${clock(walk.startedAt)}–${end}`;
 }
 
 /** “Tuesday evening walk” */

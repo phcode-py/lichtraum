@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,Trash2} from 'lucide-react';
 import {parseWalkRoute,type WalkRouteDraft} from '@/lib/walk-route';
-import type {Walk} from '@/lib/walks';
+import {walkMinutes,type Walk} from '@/lib/walks';
 import WalkCombine from './walk-combine';
 import DateTimeWheel from './date-time-wheel';
 import {walkEditTimes,parseWalkDetails,zurichInput} from '@/lib/walk-details';
@@ -12,10 +12,11 @@ export default function WalkEditor({walk,walks=[],onCombined,onSaved,onClose,onR
  const [confirmRemove,setConfirmRemove]=useState(false),[description,setDescription]=useState(walk?.description??'');
  const [initial]=useState(()=>{
   const end=walk?.endedAt??Math.floor((Date.now()-86_400_000)/60_000)*60_000;
-  return {start:zurichInput(walk?.startedAt??end-3_600_000).slice(0,16),end:zurichInput(end).slice(0,16),distance:String((walk?.distance??0)/1000),minutes:String((walk?.duration??3600)/60)};
+  return {start:zurichInput(walk?.startedAt??end-3_600_000).slice(0,16),end:zurichInput(end).slice(0,16),distance:String((walk?.distance??0)/1000),minutes:String(walkMinutes(walk?.duration??3600))};
  });
  const [title,setTitle]=useState(walk?.title??''),[shared,setShared]=useState(walk?.shared??false);
  const [start,setStart]=useState(initial.start),[end,setEnd]=useState(initial.end),[distance,setDistance]=useState(initial.distance),[minutes,setMinutes]=useState(initial.minutes);
+ const [exactDuration,setExactDuration]=useState(walk?.duration??3600);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const originalRoute=JSON.stringify((walk?.path??[]).map(p=>[p[0],p[1]]));
  const routeChanged=!!routeDraft&&JSON.stringify(routeDraft.points)!==originalRoute;
@@ -25,11 +26,11 @@ export default function WalkEditor({walk,walks=[],onCombined,onSaved,onClose,onR
   const nextStart=which==='start'?value:start,nextEnd=which==='end'?value:end;
   if(which==='start')setStart(value);else setEnd(value);
   const times=walkEditTimes(nextStart,nextEnd,walk);
-  if(times?.minutes!==null&&times?.minutes!==undefined)setMinutes(String(times.minutes));
+  if(times?.minutes!==null&&times?.minutes!==undefined) {setMinutes(String(walkMinutes(times.minutes*60)));setExactDuration(times.minutes*60)}
  }
  const maxTime=zurichInput(Date.now()).slice(0,16);
  const finished=!walk||walk.status==='ended';
- const changed=!walk||start!==initial.start||end!==initial.end||distance!==initial.distance||minutes!==initial.minutes;
+ const changed=!walk||start!==initial.start||end!==initial.end||distance!==initial.distance||minutes!==initial.minutes||exactDuration!==(walk?.duration??3600);
 
  async function save(event:React.FormEvent){
   event.preventDefault();setError('');
@@ -40,7 +41,7 @@ export default function WalkEditor({walk,walks=[],onCombined,onSaved,onClose,onR
    if(!times){setError('Choose valid Zürich times. That time may not exist on a clock-change day.');return;}
    const {startedAt,endedAt}=times;
    if(distance.trim()===''||minutes.trim()===''){setError('Enter the distance and walking time. Use 0 if unknown.');return;}
-   const result=parseWalkDetails({startedAt,endedAt,distance:Number(distance)*1000,duration:Number(minutes)*60});
+   const result=parseWalkDetails({startedAt,endedAt,distance:Number(distance)*1000,duration:exactDuration});
    if(!result.details){setError(result.error);return;}details=result.details;
   }
   setBusy(true);
@@ -64,7 +65,7 @@ export default function WalkEditor({walk,walks=[],onCombined,onSaved,onClose,onR
      <p className="walk-editor-note">Dates and times in Zürich.</p>
      <label className="field walk-description-field"><span className="sr-only">Walk description</span><textarea aria-label="Walk description" maxLength={2000} rows={3} placeholder="Description" value={description} onChange={e=>setDescription(e.target.value)}/></label>
      {(!walk||walk.mine)&&<div className="walk-route-editor"><button type="button" onClick={()=>onRouteChange({points:routeDraft?.points??(walk?.path??[]).map(p=>[p[0],p[1]]),picking:!routeDraft?.picking})}>{routeDraft?.picking?'Finish marking route':'Mark route on map'}</button>{routeDraft&&<span>{routeDraft.points.length} points</span>}</div>}
-     <div className="walk-editor-totals"><label className="field">Distance <span>km</span><input type="number" required min="0" max="1000" step="any" inputMode="decimal" value={distance} onChange={e=>setDistance(e.target.value)}/></label><label className="field">Walking time <span>minutes</span><input type="number" required min="0" step="any" inputMode="decimal" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label></div>
+     <div className="walk-editor-totals"><label className="field">Distance <span>km</span><input type="number" required min="0" max="1000" step="any" inputMode="decimal" value={distance} onChange={e=>setDistance(e.target.value)}/></label><label className="field">Walking time <span>minutes</span><input type="number" required min="0" step="1" inputMode="numeric" value={minutes} onChange={e=>{setMinutes(e.target.value);setExactDuration(Number(e.target.value)*60)}}/></label></div>
      {!walk&&<p className="walk-editor-note">No GPS route needed. Use 0 for distance or walking time if unknown. Add photos and videos after saving.</p>}
     </>:<><p className="walk-editor-note">Finish this walk to edit its dates, distance and walking time.</p><label className="field">Description<textarea maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label></>}
     {(!walk||walk.mine)&&<label className="share-photo"><input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/><span>Share in our walks</span></label>}

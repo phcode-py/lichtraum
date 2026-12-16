@@ -13,20 +13,20 @@ test('the six screenshot image categories remain distinct and invalid tags are r
  assert.equal(parseTags({...emptyTags(),area:'guessed'}),null);
  assert.equal(parseTags({}),null);
 });
-test('newest upload is default; capture sorting uses the actual capture date with a safe fallback',()=>{
+test('newest capture is default and oldest capture reverses it, with a safe fallback',()=>{
  const older=photo('a',{createdAt:100}),newer=photo('b',{createdAt:200,conditions:conditions('2020-01-01T12:00:00Z')}),latestUpload=photo('c',{createdAt:300,conditions:conditions('2019-01-01T12:00:00Z')});
  const input=[older,newer,latestUpload];
- assert.deepEqual(filterGallery(input,emptyFilters(),'uploaded-newest').map(p=>p.id),['c','b','a']);
- assert.deepEqual(filterGallery(input,emptyFilters(),'taken-newest').map(p=>p.id),['b','c','a']);
+ assert.deepEqual(filterGallery(input,emptyFilters()).map(p=>p.id),['b','c','a']);
+ assert.deepEqual(filterGallery(input,emptyFilters(),'taken-oldest').map(p=>p.id),['a','c','b']);
  assert.deepEqual(input.map(p=>p.id),['a','b','c']);
 });
 test('types are OR within their group, and walk, area, time and weather narrow the set together',()=>{
  const first=photo('water',{walk:'walk1',tags:{imageTypes:['reflections-water'],area:'waterfront',timeOfDay:'morning',weather:['overcast']}});
  const other=photo('facade',{walk:'walk2',tags:{imageTypes:['reflected-light-facades'],area:'residential',timeOfDay:'evening',weather:['clear']}});
  const filters={...emptyFilters(),types:['reflections-water','reflected-light-facades']};
- assert.equal(filterGallery([first,other],filters,'uploaded-newest').length,2);
- assert.deepEqual(filterGallery([first,other],{...filters,walk:'walk1',area:'waterfront',time:'morning',weather:['overcast']},'uploaded-newest').map(p=>p.id),['water']);
- assert.equal(filterGallery([first,other],{...filters,walk:'walk1',weather:['clear']},'uploaded-newest').length,0);
+ assert.equal(filterGallery([first,other],filters,'taken-newest').length,2);
+ assert.deepEqual(filterGallery([first,other],{...filters,walk:'walk1',area:'waterfront',time:'morning',weather:['overcast']},'taken-newest').map(p=>p.id),['water']);
+ assert.equal(filterGallery([first,other],{...filters,walk:'walk1',weather:['clear']},'taken-newest').length,0);
 });
 test('capture time uses Zürich time and solar night, never the upload timestamp',()=>{
  assert.equal(timeTag(photo('old-upload')), '');
@@ -43,13 +43,13 @@ test('weather supports cloud, rain, humidity and wind and respects manual choice
 });
 test('old untagged photos remain visible and can be found by unknown data and legacy categories',()=>{
  const p=photo('old',{category:'Reflection'});
- assert.equal(filterGallery([p],{...emptyFilters(),types:['untagged'],time:'unknown',weather:['unknown'],area:'unknown',walk:'none'},'uploaded-newest').length,1);
- assert.equal(filterGallery([p],{...emptyFilters(),types:['category:Reflection']},'uploaded-newest').length,1);
- assert.equal(filterGallery([p],{...emptyFilters(),types:['reflections-water']},'uploaded-newest').length,0);
+ assert.equal(filterGallery([p],{...emptyFilters(),types:['untagged'],time:'unknown',weather:['unknown'],area:'unknown',walk:'none'},'taken-newest').length,1);
+ assert.equal(filterGallery([p],{...emptyFilters(),types:['category:Reflection']},'taken-newest').length,1);
+ assert.equal(filterGallery([p],{...emptyFilters(),types:['reflections-water']},'taken-newest').length,0);
 });
 test('search finds the German taxonomy as well as places, titles and authors',()=>{
  const p=photo('a',{tags:{...emptyTags(),imageTypes:['reflections-water']}});
- assert.equal(filterGallery([p],{...emptyFilters(),query:'Spiegelungen im Wasser'},'uploaded-newest').length,1);
+ assert.equal(filterGallery([p],{...emptyFilters(),query:'Spiegelungen im Wasser'},'taken-newest').length,1);
 });
 
 
@@ -57,4 +57,12 @@ test('newest capture order is stable and falls back only when a capture time is 
  const pictures=[{id:'old',createdAt:999,conditions:{capturedAt:10}},{id:'b',createdAt:1,conditions:{capturedAt:30}},{id:'a',createdAt:2,conditions:{capturedAt:30}},{id:'unknown',createdAt:20},{id:'invalid',createdAt:5,conditions:{capturedAt:NaN}}];
  assert.deepEqual([...pictures].sort(newestPhotoFirst).map(p=>p.id),['a','b','unknown','old','invalid']);
  assert.equal(pictures[0].id,'old');
+});
+
+test('rain filtering includes saved rainy weather or explicit rain tags and excludes unknown conditions',()=>{
+ const rainy=photo('rain-weather',{conditions:conditions('2026-11-17T09:00:00Z',20,{cloudCover:100,precipitation:2,humidity:80,windSpeed:3})});
+ const tagged=photo('rain-tag',{tags:{...emptyTags(),weather:['precipitation']}});
+ const dry=photo('dry',{conditions:conditions('2026-11-17T10:00:00Z',20,{cloudCover:10,precipitation:0,humidity:30,windSpeed:3})});
+ const unknown=photo('unknown');
+ assert.deepEqual(filterGallery([dry,unknown,tagged,rainy],{...emptyFilters(),weather:['precipitation']}).map(p=>p.id),['rain-tag','rain-weather']);
 });

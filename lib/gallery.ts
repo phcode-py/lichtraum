@@ -16,7 +16,7 @@ export const emptyTags=():PhotoTags=>({imageTypes:[],timeOfDay:'',weather:[],are
 export type GalleryPhoto={mediaType?:'photo'|'video';id:string;title:string;caption:string;place:string;lat:number;lng:number;url:string;createdAt:number;author?:string;mine?:boolean;editable?:boolean;ownerId?:string;shared?:number;category?:string;walk?:string;source?:string;conditions?:PhotoConditions|null;tags?:PhotoTags;isLocalPreview?:boolean};
 export type GalleryFilters={query:string;walk:string;types:string[];time:string;weather:string[];area:string};
 export const emptyFilters=():GalleryFilters=>({query:'',walk:'',types:[],time:'',weather:[],area:''});
-export type GallerySort='uploaded-newest'|'uploaded-oldest'|'taken-newest'|'taken-oldest';
+export type GallerySort='taken-newest'|'taken-oldest';
 
 /** Strictly validate the shared taxonomy; never store arbitrary labels from requests. */
 export function parseTags(value:unknown):PhotoTags|null{
@@ -55,7 +55,7 @@ export function weatherTags(photo:GalleryPhoto):string[]{
  if(w.windSpeed!==null&&w.windSpeed>=20)result.push('windy');
  return result;
 }
-export function filterGallery(photos:GalleryPhoto[],filters:GalleryFilters,sort:GallerySort):GalleryPhoto[]{
+export function filterGallery(photos:GalleryPhoto[],filters:GalleryFilters,sort:GallerySort='taken-newest'):GalleryPhoto[]{
  const query=filters.query.trim().toLocaleLowerCase();
  return photos.filter(p=>{
   const types=p.tags?.imageTypes??[],weather=weatherTags(p),time=timeTag(p);
@@ -68,7 +68,7 @@ export function filterGallery(photos:GalleryPhoto[],filters:GalleryFilters,sort:
   return !query||`${p.title} ${p.caption} ${p.place} ${p.author??''} ${labels}`.toLocaleLowerCase().includes(query);
  }).sort((a,b)=>{
   // Unknown capture dates fall back to upload time; never pretend upload time is capture time.
-  const time=(p:GalleryPhoto)=>sort.startsWith('taken')?(captureTime(p)??p.createdAt):p.createdAt;
+  const time=(p:GalleryPhoto)=>(captureTime(p)??p.createdAt);
   return (sort.endsWith('oldest')?1:-1)*(time(a)-time(b))||a.id.localeCompare(b.id);
  });
 }
