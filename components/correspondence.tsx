@@ -1,15 +1,19 @@
 'use client';
+import useBoardNavigation from './use-board-navigation';
+import {MIN_BOARD_ZOOM,MAX_BOARD_ZOOM} from '@/lib/board-navigation';
 import AutoVideo from './auto-video';
 import PdfReference from './pdf-reference';
 import {ImageViewButton} from './image-viewer';
 import AtlasMedia from './atlas-media';
 import PaperResize,{paperSize,type PaperSize} from './paper-resize';
-import {useContext,useCallback,useEffect,useLayoutEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
+import {useContext,useCallback,useEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
 import {Camera,Video,Pencil,Plus,Info,FileText,SlidersHorizontal,Trash2,X} from 'lucide-react';
 import {paperCategory,type Paper,type PaperCategory,type PaperMaterial,type SheetSettings} from '@/lib/papers';
 import {REFERENCE_IMAGE_ACCEPT,REFERENCE_VIDEO_ACCEPT,REFERENCE_PDF_ACCEPT,referenceError,uploadPaperReference} from '@/lib/paper-references';
 
 import PaperTextEditor from './paper-text-editor';
+import PaperWalk from './paper-walk';
+import type {Walk} from '@/lib/walks';
 import PaperTags from './paper-tags';
 import PaperFilterOptions from './paper-filters';
 import {AREAS,IMAGE_TYPES,TIMES,WEATHER,emptyTags,type GalleryPhoto,type PhotoTags} from '@/lib/gallery';
@@ -57,8 +61,8 @@ function Receipt({zoom=1,createdAt,updatedAt,id,title,subtitle,description,posit
  </article>;
 }
 
-export default function Correspondence({localPreview=false,photos=[],photosLoading=false,photoError='',onPhoto}:{localPreview?:boolean;photos?:GalleryPhoto[];photosLoading?:boolean;photoError?:string;onPhoto?:(photo:GalleryPhoto)=>void}={}){
- const[zoom,setZoom]=useState(1),zoomTarget=useRef(1),zoomNow=useRef(1),zoomFrame=useRef<number|null>(null),zoomAnchor=useRef<{x:number;y:number}|null>(null);
+export default function Correspondence({walks=[],localPreview=false,photos=[],photosLoading=false,photoError='',onPhoto}:{walks?:Walk[];localPreview?:boolean;photos?:GalleryPhoto[];photosLoading?:boolean;photoError?:string;onPhoto?:(photo:GalleryPhoto)=>void}={}){
+
  const[sizes,setSizes]=useState<Record<string,PaperSize>>({});
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem('lichtraum-paper-sizes-v1')||'{}');if(!saved||typeof saved!=='object'||Array.isArray(saved))return;const valid:Record<string,PaperSize>={};for(const [id,value] of Object.entries(saved)){const size=value as Partial<PaperSize>|null;if(size&&typeof size.width==='number'&&typeof size.height==='number'&&Number.isFinite(size.width)&&Number.isFinite(size.height))valid[id]=paperSize(size.width,size.height)}setSizes(valid)}catch{}},[]);
  function resize(id:string,size:PaperSize){setSizes(current=>({...current,[id]:size}))}
@@ -74,6 +78,7 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
 
  const[filters,setFilters]=useState<PaperFilters>(emptyPaperFilters),[filterOpen,setFilterOpen]=useState(false),[category,setCategory]=useState<PaperCategory>('messages');
  const group=filters.group,activeFilters=paperFilterCount(filters);
+ const[paperWalks,setPaperWalks]=useState<Record<string,string>>({}),[walkLinksAvailable,setWalkLinksAvailable]=useState(false);
  const[paperTags,setPaperTags]=useState<Record<string,PhotoTags>>({}),[tagsAvailable,setTagsAvailable]=useState(false);
 
  const[editing,setEditing]=useState<Paper|null>(null),[settings,setSettings]=useState<Record<string,SheetSettings>>({});
@@ -81,26 +86,17 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
  const filterControl=useRef<HTMLDivElement>(null),filterButton=useRef<HTMLButtonElement>(null);
  const boardRevision=useRef(0);
  const layer=useRef(1),scroller=useRef<HTMLDivElement>(null),pending=useRef(new Set<string>()),positionRequests=useRef(new Map<string,Promise<void>>());
- useEffect(()=>()=>{if(zoomFrame.current!==null)cancelAnimationFrame(zoomFrame.current)},[]);
- useLayoutEffect(()=>{const view=scroller.current,anchor=zoomAnchor.current;if(view&&anchor)view.scrollTo({left:Math.max(0,anchor.x*zoom-view.clientWidth/2),top:Math.max(0,anchor.y*zoom-view.clientHeight/2),behavior:'instant'})},[zoom]);
- function changeZoom(value:number){
-  const next=Math.max(.4,Math.min(1.8,Math.round(value*10)/10)),view=scroller.current,from=zoomNow.current;
-  zoomTarget.current=next;if(zoomFrame.current!==null)cancelAnimationFrame(zoomFrame.current);
-  zoomAnchor.current=view?{x:(view.scrollLeft+view.clientWidth/2)/from,y:(view.scrollTop+view.clientHeight/2)/from}:null;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){zoomNow.current=next;setZoom(next);return;}
-  const start=performance.now();
-  const animate=(time:number)=>{const progress=Math.min(1,(time-start)/220),value=from+(next-from)*(1-Math.pow(1-progress,3));zoomNow.current=value;setZoom(value);zoomFrame.current=progress<1?requestAnimationFrame(animate):null};
-  zoomFrame.current=requestAnimationFrame(animate);
- }
+ const {zoom,zoomTarget,changeZoom,canvas,readout}=useBoardNavigation(scroller);
 
  const load=useCallback(async()=>{
   if(localPreview)return;
   const version=boardRevision.current;
-  const results=await Promise.allSettled([fetch('/api/papers').then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||'Papers could not be loaded.');return data.papers as Paper[]}),fetch('/api/papers/settings').then(async r=>{const data=await r.json();if(!r.ok)throw Error();return data.settings as SheetSettings[]}),fetch('/api/papers/tags').then(async r=>{const data=await r.json();if(!r.ok)throw Error();return data as {tags:Record<string,PhotoTags>;available:boolean}})]);
+  const results=await Promise.allSettled([fetch('/api/papers/walks').then(async r=>{if(!r.ok)throw Error();return await r.json() as {links:Record<string,string>;available:boolean}}),fetch('/api/papers').then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||'Papers could not be loaded.');return data.papers as Paper[]}),fetch('/api/papers/settings').then(async r=>{const data=await r.json();if(!r.ok)throw Error();return data.settings as SheetSettings[]}),fetch('/api/papers/tags').then(async r=>{const data=await r.json();if(!r.ok)throw Error();return data as {tags:Record<string,PhotoTags>;available:boolean}})]);
   if(version!==boardRevision.current)return;
-  if(results[2].status==='fulfilled'){setPaperTags(results[2].value.tags);setTagsAvailable(results[2].value.available)}else setTagsAvailable(false);
-  if(results[1].status==='fulfilled')setSettings(Object.fromEntries(results[1].value.map(s=>[s.id,s])));
-  if(results[0].status==='fulfilled'){const list=results[0].value;setPapers(list);setPositions(current=>{const next={...current};for(const p of list)if(!pending.current.has(p.id))next[p.id]={x:p.x,y:p.y};return next});setError('')}else setError(results[0].reason instanceof Error?results[0].reason.message:'Papers could not be loaded.');
+  if(results[0].status==='fulfilled'){setPaperWalks(results[0].value.links);setWalkLinksAvailable(results[0].value.available)}else setWalkLinksAvailable(false);
+  if(results[3].status==='fulfilled'){setPaperTags(results[3].value.tags);setTagsAvailable(results[3].value.available)}else setTagsAvailable(false);
+  if(results[2].status==='fulfilled')setSettings(Object.fromEntries(results[2].value.map(s=>[s.id,s])));
+  if(results[1].status==='fulfilled'){const list=results[1].value;setPapers(list);setPositions(current=>{const next={...current};for(const p of list)if(!pending.current.has(p.id))next[p.id]={x:p.x,y:p.y};return next});setError('')}else setError(results[1].reason instanceof Error?results[1].reason.message:'Papers could not be loaded.');
 
   setLoading(false);
  },[localPreview]);
@@ -117,7 +113,7 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
    focus('atlas-filter-preview');return;
   }
   const room={title:settings.room?.title??'Messages',category:'messages' as const,material:settings.room?.material};
-  const first=paperMatchesFilters(room,paperTags.room,value)?'room':papers.find(p=>paperMatchesFilters(p,paperTags[p.id],value))?.id;
+  const first=paperMatchesFilters(room,paperTags.room,value,paperWalks.room)?'room':papers.find(p=>paperMatchesFilters(p,paperTags[p.id],value,paperWalks[p.id]))?.id;
   const position=first?positions[first]:undefined;
   if(position)scroller.current?.scrollTo({left:Math.max(0,position.x*zoom-50),top:Math.max(0,position.y*zoom-40),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  }
@@ -187,18 +183,18 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
   if(!position){setNotice('There is no room for another sheet here.');return;}
   const paper:Paper={id:'draft-'+crypto.randomUUID(),title:'',author:'',mine:true,shared:true,material:'opaque',category:group==='references'?'references':'messages',createdAt:Date.now(),...position};
   creation.current=null;draftUpload.current=null;setDraftText('');setDraftFile(null);setDraft(paper);setEditing(paper);setCategory(paper.category!);setShared(true);setMaterial('opaque');setTitle('');setError('');setNotice('');setConfirmRemoval(false);setFilterOpen(false);setPositions(current=>({...current,[paper.id]:position}));focus(paper.id);
-  requestAnimationFrame(()=>view?.scrollTo({left:Math.max(0,position.x-32),top:Math.max(0,position.y-32),behavior:'smooth'}));
+  requestAnimationFrame(()=>view?.scrollTo({left:Math.max(0,position.x*zoom-32),top:Math.max(0,position.y*zoom-32),behavior:'smooth'}));
  }
  function chooseDraftFile(file?:File){if(!file||saving)return;const problem=referenceError(file);if(problem){setError(problem);return;}setDraftFile(file);draftUpload.current=null;setError('')}
  const matchingPhotos=filterPaperPhotos(photos,filters),showAtlas=hasPhotoPaperFilters(filters)&&!atlasDismissed;
  const previewLabels:string[]=[...IMAGE_TYPES.filter(t=>filters.tags.imageTypes.includes(t.id)),...TIMES.filter(t=>filters.tags.timeOfDay===t.id),...WEATHER.filter(t=>filters.tags.weather.includes(t.id)),...AREAS.filter(t=>filters.tags.area===t.id)].map(t=>t.label);
  if(filters.untagged)previewLabels.push('Without tags');
- const canvasWidth=Math.max(1230,showAtlas?atlasPosition.x+atlasSize.width+60:0,...Object.entries(positions).map(([id,p])=>p.x+(sizes[id]?.width??420)+80)),canvasHeight=Math.max(950,showAtlas?atlasPosition.y+atlasSize.height+60:0,...Object.entries(positions).map(([id,p])=>p.y+(sizes[id]?.height??900)+80));
+ const canvasWidth=Math.max(6000,showAtlas?atlasPosition.x+atlasSize.width+60:0,...Object.entries(positions).map(([id,p])=>p.x+(sizes[id]?.width??420)+80)),canvasHeight=Math.max(6000,showAtlas?atlasPosition.y+atlasSize.height+60:0,...Object.entries(positions).map(([id,p])=>p.y+(sizes[id]?.height??900)+80));
  const receipt=(id:string,name:string,subtitle:string,children:ReactNode,sheetMaterial:PaperMaterial='opaque')=>{
   const active=editing?.id===id;
   return <Receipt zoom={zoom}
    onEdit={()=>editPaper(papers.find(p=>p.id===id)??{id,title:name,material:sheetMaterial,shared:true,mine:true,author:'',x:positions[id]?.x??0,y:positions[id]?.y??0,createdAt:0})}
-   tagControl={!active&&!id.startsWith('draft-')?<PaperTags id={id} value={paperTags[id]??emptyTags()} available={tagsAvailable} onSaved={tags=>{boardRevision.current+=1;setPaperTags(values=>({...values,[id]:tags}))}}/>:undefined}
+   tagControl={!active&&!id.startsWith('draft-')?<><PaperTags id={id} value={paperTags[id]??emptyTags()} available={tagsAvailable} onSaved={tags=>{boardRevision.current+=1;setPaperTags(values=>({...values,[id]:tags}))}}/><PaperWalk id={id} value={paperWalks[id]??''} walks={walks} available={walkLinksAvailable} onSaved={walkId=>{boardRevision.current+=1;setPaperWalks(values=>({...values,[id]:walkId}))}}/></>:undefined}
    description={id==='room'?'chat of Lena and Mona':undefined} createdAt={id==='room'?roomDates.createdAt:(draft?.id===id?draft:papers.find(p=>p.id===id))?.createdAt} updatedAt={id==='room'?roomDates.updatedAt:papers.find(p=>p.id===id)?.updatedAt} material={active?material:sheetMaterial} key={id} id={id} title={name}
    subtitle={subtitle.split('/')[0].trim().padStart(3,'0')}
    titleEditor={active?<textarea className="paper-title-editor" aria-label="Paper title" placeholder={draft?'Paper title…':undefined} autoFocus rows={1} maxLength={80} value={title} disabled={saving} ref={node=>{if(node){node.style.height='auto';node.style.height=node.scrollHeight+'px'}}} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();cancelEdit()}}}/>:undefined}
@@ -212,22 +208,22 @@ export default function Correspondence({localPreview=false,photos=[],photosLoadi
  return <section className="correspondence-board" aria-label="Working notes board">
   <h1 className="board-side-label">03 working notes</h1><header className="board-toolbar"><div className="board-actions"><button className="board-new" aria-label="New paper" title="New paper" disabled={localPreview||loading} onClick={startPaper}><Plus size={32} strokeWidth={3} aria-hidden="true"/></button><div className="paper-filter" ref={filterControl} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setFilterOpen(false);filterButton.current?.focus()}}}>
    <button ref={filterButton} className={'paper-filter-trigger'+(activeFilters?' is-filtered':'')} aria-label={'Filter papers'+(activeFilters?': '+activeFilters+' active':'')} title="Filter papers" aria-expanded={filterOpen} aria-controls="paper-filter-options" onClick={()=>setFilterOpen(value=>!value)}><SlidersHorizontal size={32} strokeWidth={3} aria-hidden="true"/>{activeFilters>0&&<span className="paper-filter-dot" aria-hidden="true"/>}</button>
-   {filterOpen&&<PaperFilterOptions value={filters} onChange={filterPapers} disabled={!!editing}/>}
+   {filterOpen&&<PaperFilterOptions walks={walks} value={filters} onChange={filterPapers} disabled={!!editing}/>}
   </div></div></header>
 
-  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=1.8} onClick={()=>changeZoom(zoomTarget.current+.1)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=.4} onClick={()=>changeZoom(zoomTarget.current-.1)}><span aria-hidden="true">−</span></button><button type="button" className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button></div>
+  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=MAX_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current*1.25)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=MIN_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current/1.25)}><span aria-hidden="true">−</span></button><button type="button" ref={readout} className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button></div>
   {(error||notice)&&<div className="board-notice" role="status">{error||notice}<button onClick={load}>refresh</button></div>}
-  <div className="board-scroll" ref={scroller}><div className="board-canvas" style={{width:canvasWidth,height:canvasHeight,zoom}}>
+  <div className="board-scroll" ref={scroller}><div className="board-canvas" ref={canvas} style={{width:canvasWidth,height:canvasHeight,zoom}}>
    {showAtlas&&<Receipt zoom={zoom} id="atlas-filter-preview" title="Light atlas" subtitle={photosLoading&&!photos.length?'Opening pictures…':`${matchingPhotos.length} ${matchingPhotos.length===1?'picture':'pictures'}`} transient position={atlasPosition} size={atlasSize} onResize={setAtlasSize} onSaveSize={setAtlasSize} onMove={setAtlasPosition} onSave={setAtlasPosition} onFocus={()=>focus('atlas-filter-preview')} layer={layers['atlas-filter-preview']??2} onClose={()=>setAtlasDismissed(true)} tagControl={<p className="atlas-preview-tags">{previewLabels.join(' · ')}</p>}>
     <div className="atlas-preview-results" aria-label="Matching atlas pictures" aria-live="polite">
      {photoError?<p className="atlas-preview-empty" role="alert">The atlas pictures could not be loaded. Reopen Working notes to try again.</p>:photosLoading&&!photos.length?<p className="atlas-preview-empty">Opening the light atlas…</p>:matchingPhotos.length?<div className="atlas-preview-grid">{matchingPhotos.map(photo=><button type="button" key={photo.id} title={photo.title||photo.place} aria-label={'Open '+(photo.title.trim()||'photograph')+' from matching pictures'} onClick={()=>onPhoto?.(photo)}><AtlasMedia url={photo.url} title={photo.title} mediaType={photo.mediaType}/></button>)}</div>:<p className="atlas-preview-empty">No pictures match this selection.</p>}
     </div>
    </Receipt>}
 
-   {paperMatchesFilters({title:settings.room?.title??'Messages',category:'messages',material:settings.room?.material},paperTags.room,filters)&&receipt('room',settings.room?.title??'Messages','',<Entries endpoint="/api/community" localPreview={localPreview} chat editing={editing?.id==='room'} disabled={saving} onDatesChange={updateRoomDates} ref={handle=>{if(handle)entryEditors.current.set('room',handle);else entryEditors.current.delete('room')}}/>,settings.room?.material)}
+   {paperMatchesFilters({title:settings.room?.title??'Messages',category:'messages',material:settings.room?.material},paperTags.room,filters,paperWalks.room)&&receipt('room',settings.room?.title??'Messages','',<Entries endpoint="/api/community" localPreview={localPreview} chat editing={editing?.id==='room'} disabled={saving} onDatesChange={updateRoomDates} ref={handle=>{if(handle)entryEditors.current.set('room',handle);else entryEditors.current.delete('room')}}/>,settings.room?.material)}
 
-   {papers.filter(p=>p.id!==creation.current?.id).filter(p=>paperMatchesFilters(p,paperTags[p.id],filters)).map(p=>receipt(p.id,p.title,`${p.shared?'shared':'only you'} / ${p.author}`,<Entries endpoint={'/api/papers/'+p.id+'/entries'} onChanged={load} localPreview={localPreview} editing={editing?.id===p.id} disabled={saving} ref={handle=>{if(handle)entryEditors.current.set(p.id,handle);else entryEditors.current.delete(p.id)}}/>,p.material))}
-   {activeFilters>0&&!draft&&!loading&&!paperMatchesFilters({title:settings.room?.title??'Messages',category:'messages',material:settings.room?.material},paperTags.room,filters)&&!papers.some(p=>paperMatchesFilters(p,paperTags[p.id],filters))&&<div className="paper-filter-empty"><p>No sheets match these filters.</p><button type="button" onClick={()=>filterPapers(emptyPaperFilters())}>show all papers</button></div>}
+   {papers.filter(p=>p.id!==creation.current?.id).filter(p=>paperMatchesFilters(p,paperTags[p.id],filters,paperWalks[p.id])).map(p=>receipt(p.id,p.title,`${p.shared?'shared':'only you'} / ${p.author}`,<Entries endpoint={'/api/papers/'+p.id+'/entries'} onChanged={load} localPreview={localPreview} editing={editing?.id===p.id} disabled={saving} ref={handle=>{if(handle)entryEditors.current.set(p.id,handle);else entryEditors.current.delete(p.id)}}/>,p.material))}
+   {activeFilters>0&&!draft&&!loading&&!paperMatchesFilters({title:settings.room?.title??'Messages',category:'messages',material:settings.room?.material},paperTags.room,filters,paperWalks.room)&&!papers.some(p=>paperMatchesFilters(p,paperTags[p.id],filters,paperWalks[p.id]))&&<div className="paper-filter-empty"><p>No sheets match these filters.</p><button type="button" onClick={()=>filterPapers(emptyPaperFilters())}>show all papers</button></div>}
    {draft&&receipt(draft.id,'New paper','',<div className="paper-notes paper-draft-body" ref={draftBody}>
     <PaperTextEditor value={draftText} onChange={setDraftText} label="New paper text" disabled={saving}/>
     {draftPreview&&<div className="paper-reference-draft">{draftFile?.type==='application/pdf'?<PdfReference url={draftPreview} title={draftFile.name}/>:draftFile?.type.startsWith('video/')?<AutoVideo src={draftPreview} controls playsInline aria-label="Selected reference video"/>:<ImageViewButton url={draftPreview} title="Selected reference image"><img src={draftPreview} alt="Selected reference image"/></ImageViewButton>}<button type="button" className="paper-reference-remove" aria-label="Remove selected reference" disabled={saving} onClick={()=>{setDraftFile(null);draftUpload.current=null}}><X size={13}/></button></div>}

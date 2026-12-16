@@ -32,3 +32,14 @@ test('photo preview uses saved weather/time and keeps untagged selections honest
  const f=emptyPaperFilters();f.tags.weather=['humid'];f.tags.timeOfDay='morning';assert.equal(filterPaperPhotos([photo],f).length,1);
  f.tags=emptyPaperFilters().tags;f.untagged=true;assert.deepEqual(filterPaperPhotos([photo,{...photo,id:'tagged',tags}],f).map(p=>p.id),['saved']);
 });
+
+test('paper walk filters distinguish any walk, one walk and no walk without affecting tags',()=>{
+ const paper={title:'River notes'},tags=emptyPaperFilters().tags;
+ const all=emptyPaperFilters();assert.equal(matches(paper,tags,all,'river'),true);
+ assert.equal(matches(paper,tags,{...all,walk:'any'},'river'),true);
+ assert.equal(matches(paper,tags,{...all,walk:'any'},''),false);
+ assert.equal(matches(paper,tags,{...all,walk:'none'},''),true);
+ assert.equal(matches(paper,tags,{...all,walk:'river'},'lake'),false);
+ assert.equal(matches(paper,tags,{...all,walk:'river'},'river'),true);
+ assert.equal(paperFilterCount({...all,walk:'river'}),1);
+});

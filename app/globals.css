@@ -1534,3 +1534,11 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .walk-combine-body .walk-combine-name{font:14px/1.4 var(--font-interface);color:#171717}
 .walk-combine-totals{display:flex;gap:24px;font:18px/1.4 var(--font-interface);color:var(--blue)}
 .walk-combine-submit{color:var(--blue);font:11px var(--font-interface)}
+.board-scroll{scrollbar-width:none;scroll-behavior:auto;cursor:grab}
+.board-scroll::-webkit-scrollbar{display:none}
+.board-scroll.is-panning,.board-scroll.is-panning *{cursor:grabbing!important;user-select:none!important}
+.board-paper{cursor:auto}
+.paper-walk{margin-top:5px;color:var(--blue)}
+.paper-walk-trigger{display:flex;align-items:center;gap:6px;padding:0;font:10px/1.6 'Courier New',Courier,monospace;text-align:left}
+.paper-walk-trigger svg{flex-shrink:0}
+.paper-walk select{width:100%;margin-top:8px;padding:7px 0;background:none;border:0;color:#858578;font:11px var(--font-interface)}
