@@ -1603,28 +1603,13 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .atlas-load-failure button {padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .board-zoom .board-center {height:36px}
 
-/* The study pairs a scrollable working sheet with a map that stays visible. */
-.sun-study-workspace {
- display:grid;
- grid-template-columns:minmax(320px, 390px) minmax(0, 1fr);
- height:100dvh;
- min-height:0;
- padding:88px 28px 24px;
- gap:14px;
- background:#f4f4ef;
-}
-.sun-study-panel {
- min-height:0;
- padding:26px 26px 36px;
- overflow:auto;
- overscroll-behavior:contain;
- background:#fffffc;
-}
-.sun-study-panel h1 {margin:0 0 24px;font-size:clamp(29px, 3.6vw, 46px);line-height:1}
+/* Sun & weather uses the same taped paper and full map as Light Atlas. */
+.sun-study-workspace .intro.sun-study-panel {width:100%;padding-bottom:30px}
+.sun-study-workspace .sidebar {overscroll-behavior:contain}
 .sun-study-panel h2 {margin:0 0 12px;font-size:18px;font-weight:500;letter-spacing:-.03em}
 .sun-study-panel p {margin:8px 0 14px;font-size:12px;line-height:1.55;color:#55594f}
-.sun-study-field {display:grid;gap:6px;margin:12px 0;color:#575c51;font-size:11px}
-.sun-study-field :is(input,select) {width:100%;min-width:0;height:36px;padding:0 9px;border:1px solid #d5d8cf;border-radius:0;background:#fafaf7;color:#21241d;font:inherit;font-size:13px}
+.sun-study-field {display:grid;gap:6px;margin:12px 0;color:#77776a;font:11px/1.5 'Courier New',Courier,monospace}
+.sun-study-field :is(input,select) {width:100%;min-width:0;min-height:36px;padding:0 2px;border:0;border-bottom:1px solid #d5d8cf;border-radius:0;background:transparent;color:var(--ink);font:13px var(--font-interface)}
 .sun-study-image {margin:16px 0 0}
 .sun-study-image button {display:block;width:100%;padding:0;background:#eeefe9}
 .sun-study-image img {display:block;width:100%;max-height:215px;object-fit:contain}
@@ -1636,23 +1621,21 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .sun-study-findings dl>div {display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px}
 .sun-study-findings dd {margin:0;color:var(--blue);text-align:right}
 .sun-study-panel .sun-sheet-embedded {position:static;width:auto;max-height:none;overflow:visible;margin:22px 0 0;padding:18px 0 0;border-top:1px solid #dce0d5;background:none;backdrop-filter:none}
-.sun-study-map {position:relative;min-height:0;min-width:0;overflow:hidden;background:#fff}
-.sun-study-map .map-tools {top:14px;right:12px}
 .sun-study-map .map-tools>button:nth-child(n+4),.sun-study-map .map-location-status {display:none}
-.sun-study-map-instruction,.sun-study-legend {position:absolute;z-index:420;left:14px;top:14px;max-width:calc(100% - 72px);margin:0;padding:10px 12px;background:#fffffcf2;color:#272a23;font-size:11px;line-height:1.4}
-.sun-study-map-instruction {display:flex;align-items:center;gap:8px;color:var(--blue)}
-.sun-study-legend {display:flex;flex-wrap:wrap;gap:9px 14px;top:auto;bottom:32px}
+.sun-study-map-instruction,.sun-study-legend {position:absolute;z-index:420;right:90px;max-width:calc(100% - 104px);margin:0;padding:10px 12px;background:#fffffcf2;color:#272a23;font-size:11px;line-height:1.4}
+.sun-study-map-instruction {top:100px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--blue)}
+.sun-study-map-instruction span {display:flex;align-items:center;gap:8px}
+.sun-study-map-instruction button {padding:0;text-decoration:underline}
+.sun-study-workspace .map-heading button {padding:0;color:inherit;font:inherit;text-transform:inherit}
+.sun-study-workspace .map-heading:has(button) {pointer-events:auto}
+.sun-study-legend {display:flex;flex-wrap:wrap;gap:9px 14px;bottom:32px}
 .sun-study-legend span {display:inline-flex;align-items:center;gap:5px}
 .sun-study-legend span::before {content:'';width:12px;height:2px;background:#2446e8}
 .sun-study-legend [data-ray="surface"]::before {width:6px;height:6px;border-radius:50%;background:#20231e}
 .sun-study-legend [data-ray="sun"]::before {background:#b26b21}
 .sun-study-legend [data-ray="reflection"]::before {background:#13785e}
-@media (max-width:720px) {
- .sun-study-workspace {grid-template-columns:1fr;grid-template-rows:minmax(180px, 36dvh) minmax(0, 1fr);padding:75px 12px 12px;gap:0}
- .sun-study-map {grid-row:1}
- .sun-study-panel {grid-row:2;padding:20px}
- .sun-study-panel h1 {font-size:33px;margin-bottom:16px}
+@media (max-width:900px) {
+ .sun-study-picking>.sidebar,.sun-study-picking>.walk-panel-tapes {visibility:hidden;pointer-events:none}
 }
 
 .sun-study-bearing {padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
-.sun-study-panel {scrollbar-width:thin}

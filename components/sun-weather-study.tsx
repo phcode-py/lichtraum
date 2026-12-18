@@ -1,11 +1,12 @@
 'use client';
 
 import {useMemo, useState} from 'react';
-import {Crosshair, MapPin} from 'lucide-react';
+import {Crosshair, MapPin, Search, X} from 'lucide-react';
 import type {FeatureCollection, LineString, Point} from 'geojson';
 import AtlasLoadFailure from './atlas-load-failure';
 import {ImageViewButton} from './image-viewer';
 import PhotoMap from './photo-map';
+import MapPaperTapes from './map-paper-tapes';
 import SunTool from './sun-tool';
 import {emptyFilters, filterGallery, type GalleryPhoto} from '@/lib/gallery';
 import {bearingDifference, directionToCamera, matchingFacadeFacing, reflectedSun, type ReflectingSurface, type StudyPoint} from '@/lib/reflection-study';
@@ -18,6 +19,7 @@ const bearingLabel = (bearing: number) => `${Math.round(bearing) % 360}° ${sunD
 type StudyProps = {photos: GalleryPhoto[]; loading: boolean; failed: boolean; onRetry: () => void};
 
 export default function SunWeatherStudy({photos, loading, failed, onRetry}: StudyProps) {
+ const [paperOpen, setPaperOpen] = useState(true);
  const [query, setQuery] = useState('');
  const [photoId, setPhotoId] = useState('');
  const [time, setTime] = useState(Date.now);
@@ -62,12 +64,15 @@ export default function SunWeatherStudy({photos, loading, failed, onRetry}: Stud
  }
 
  return (
-  <div className="sun-study-workspace">
-   <section className="sun-study-panel" aria-labelledby="sun-study-title">
-    <h1 className="section-display" id="sun-study-title">Sun &amp; weather</h1>
+  <div className={`workspace atlas-paper-workspace sun-study-workspace${paperOpen ? ' section-open' : ''}${picking ? ' sun-study-picking' : ''}`}>
+   {paperOpen && <MapPaperTapes/>}
+   <aside className={`sidebar${paperOpen ? ' mobile-visible' : ''}`} aria-labelledby="sun-study-title">
+    <button className="section-close" type="button" aria-label="Close Weather panel" onClick={() => {setPicking(false);setPaperOpen(false)}}><X size={17}/></button>
+    <div className="intro sun-study-panel">
+    <h1 className="section-display" id="sun-study-title">Weather</h1>
     <section className="sun-study-photo" aria-label="Photograph for the study">
      {failed ? <AtlasLoadFailure onRetry={onRetry}/> : loading ? <p role="status">Loading photographs…</p> : <>
-      <label className="sun-study-field">Find a photograph<input type="search" placeholder="Search photos / places" value={query} onChange={event => setQuery(event.target.value)}/></label>
+      <label className="search"><Search size={16} aria-hidden="true"/><input type="search" aria-label="Find a photograph" placeholder="Search photos / places" value={query} onChange={event => setQuery(event.target.value)}/></label>
       <label className="sun-study-field">Atlas photograph<select value={photoId} onChange={event => choosePhoto(event.target.value)}>
        <option value="">{choices.length ? 'Choose a photograph' : 'No photographs found'}</option>
        {photo && !choices.some(item => item.id === photo.id) && <option value={photo.id}>{photo.title || photo.place}</option>}
@@ -102,10 +107,12 @@ export default function SunWeatherStudy({photos, loading, failed, onRetry}: Stud
      </>}
     </section>
     <SunTool embedded initialLive={false} point={sunPoint} time={time} onTime={setTime} shadows={shadows} onShadowsChange={setShadows} savedWeather={time === capture?.capturedAt ? capture?.weather ?? undefined : undefined}/>
-   </section>
+    </div>
+   </aside>
    <section className="map-panel sun-study-map" aria-label="Reflection and shadow map">
     <PhotoMap photos={[]} selected={null} onSelect={() => {}} picking={picking} point={null} onPoint={point => {setSurface(point);setPicking(false)}} reset={0} sunTime={time} sunPoint={sunPoint} showBuildingShadows={shadows} studyDiagram={diagram} studyFocus={camera} onSunToggle={() => setShadows(value => !value)}/>
-    {picking && <p className="sun-study-map-instruction" role="status"><Crosshair size={16}/> Click the reflecting surface on the map</p>}
+    <div className="map-heading">{paperOpen ? <span>Weather</span> : <button type="button" onClick={() => setPaperOpen(true)}>Weather</button>}</div>
+    {picking && <div className="sun-study-map-instruction"><span role="status"><Crosshair size={16} aria-hidden="true"/> Mark the reflecting surface on the map</span><button type="button" onClick={() => setPicking(false)}>Cancel</button></div>}
     {camera && <div className="sun-study-legend" aria-label="Map legend"><span data-ray="camera">Camera</span>{surface && <><span data-ray="surface">Surface</span>{sunlight.elevation > 0 && <span data-ray="sun">Toward sun</span>}{reflection && <span data-ray="reflection">Reflected ray</span>}</>}</div>}
    </section>
   </div>
