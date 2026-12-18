@@ -13,7 +13,11 @@ export default function useBoardNavigation(view:RefObject<HTMLDivElement|null>){
   const x=pointer?pointer.x-rect.left:node.clientWidth/2,y=pointer?pointer.y-rect.top:node.clientHeight/2;
   const anchor={x:(node.scrollLeft+x)/from,y:(node.scrollTop+y)/from};
   zoomTarget.current=next;if(frame.current!==null)cancelAnimationFrame(frame.current);
-  const paint=(value:number)=>{current.current=value;if(canvas.current)canvas.current.style.zoom=String(value);if(readout.current)readout.current.textContent=Math.round(value*100)+'%';node.scrollLeft=Math.max(0,anchor.x*value-x);node.scrollTop=Math.max(0,anchor.y*value-y)};
+  const paint=(value:number)=>{current.current=value;if(canvas.current){
+   canvas.current.style.zoom=String(value);
+   // Keep text steadier than the paper and pictures throughout the zoom animation.
+   canvas.current.style.setProperty('--board-text-scale',String(Math.min(1.25,Math.max(.45,1/Math.sqrt(value)))));
+  }if(readout.current)readout.current.textContent=Math.round(value*100)+'%';node.scrollLeft=Math.max(0,anchor.x*value-x);node.scrollTop=Math.max(0,anchor.y*value-y)};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){paint(next);frame.current=null;setZoom(next);return;}
   const start=performance.now();
   const animate=(time:number)=>{const progress=Math.min(1,(time-start)/180);paint(from+(next-from)*(1-Math.pow(1-progress,3)));if(progress<1)frame.current=requestAnimationFrame(animate);else{frame.current=null;setZoom(next)}};
