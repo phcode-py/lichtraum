@@ -15,7 +15,7 @@ test('board wheel anchors zoom without rerendering papers on every frame; right 
  try{
  globalThis.Element=Element;globalThis.window={addEventListener(){},removeEventListener(){}};globalThis.matchMedia=()=>({matches:false});globalThis.requestAnimationFrame=fn=>{frames.set(++serial,fn);return serial};globalThis.cancelAnimationFrame=id=>frames.delete(id);globalThis.boardTest={states:[]};
  const node={clientWidth:800,clientHeight:600,scrollLeft:200,scrollTop:300,getBoundingClientRect:()=>({left:0,top:0}),addEventListener:(name,fn)=>{handlers[name]=fn},removeEventListener(){},setPointerCapture(){},releasePointerCapture(){},hasPointerCapture:()=>true,classList:{add(){},remove(){}}};
- const nav=useNavigation({current:node});nav.canvas.current={style:{}};nav.readout.current={textContent:''};
+ const nav=useNavigation({current:node});nav.canvas.current={style:{setProperty(){}}};nav.readout.current={textContent:''};
  let prevented=0;const event={target:new Element(),clientX:100,clientY:100,deltaY:-100,deltaMode:0,preventDefault(){prevented++}};
  handlers.wheel(event);const next=nav.zoomTarget.current;assert.ok(next>1);assert.equal(globalThis.boardTest.states.length,0);
  const paint=()=>{const queued=[...frames.values()];frames.clear();for(const fn of queued)fn(performance.now()+300)};paint();

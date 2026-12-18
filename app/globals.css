@@ -1586,3 +1586,8 @@ button.paper-reference{display:block;width:100%;padding:0;border:0;background:tr
 .correspondence-board .paper-heading h2,.correspondence-board .paper-title-editor{font-size:calc(18px * var(--board-text-scale,1))}
 .correspondence-board :is(.paper-text,.paper-rich-input){font-size:calc(14px * var(--board-text-scale,1))}
 .correspondence-board .paper-tags-trigger{font-size:calc(10px * var(--board-text-scale,1))}
+
+.sun-shadow-control{margin:18px 0 0;color:var(--blue)}
+.sun-shadow-control label{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+.sun-shadow-control label input{margin:0}
+.sun-shadow-control p{margin:7px 0 0 21px;color:#77776a;font-size:10px;line-height:1.5}

@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {Sun,X} from 'lucide-react';
 import SunWeather from './sun-weather';
 import {daySunPath,solarPosition,sunDayBounds,sunDirection,sunEvents,SUN_ZONE,zurichDate,ZURICH} from '@/lib/sun';
-export default function SunTool({time,onTime,onClose,point=ZURICH,initialLive=true}:{point?:{lat:number;lng:number};initialLive?:boolean;time:number;onTime:(time:number)=>void;onClose:()=>void}){
+export default function SunTool({time,onTime,onClose,point=ZURICH,initialLive=true,shadows=false,onShadowsChange}:{point?:{lat:number;lng:number};initialLive?:boolean;shadows?:boolean;onShadowsChange?:(enabled:boolean)=>void;time:number;onTime:(time:number)=>void;onClose:()=>void}){
  const[live,setLive]=useState(initialLive);
  useEffect(()=>{if(!live)return;onTime(Date.now());const timer=setInterval(()=>onTime(Date.now()),60000);return()=>clearInterval(timer)},[live,onTime]);
  const {lat,lng}=point;
@@ -20,6 +20,10 @@ export default function SunTool({time,onTime,onClose,point=ZURICH,initialLive=tr
  <div className="sun-angles"><div><strong>{Math.round(sun.azimuth)}° <span>{sunDirection(sun.azimuth)}</span></strong><span>direction from north</span></div><div><strong>{Math.round(sun.elevation)}°</strong><span>above the horizon</span></div></div>
 
  <div className="sun-events"><span>rise {formatTime(events.sunrise)}</span><span>highest {Math.round(peak)}°</span><span>set {formatTime(events.sunset)}</span></div>
+ {onShadowsChange&&<div className="sun-shadow-control">
+  <label><input type="checkbox" checked={shadows} onChange={event=>onShadowsChange(event.target.checked)}/>Building shadows</label>
+  {shadows&&<p>{sun.elevation<=0?'Sun below the horizon.':'Approximate shadows at street zoom.'}</p>}
+ </div>}
  <SunWeather time={time} lat={lat} lng={lng}/>
  </section>;
 }
