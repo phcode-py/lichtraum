@@ -6,6 +6,7 @@ const sections=[
  {id:'walks',label:'Walks'},
  {id:'explore',label:'Light atlas'},
  {id:'correspondence',label:'Working notes'},
+ {id:'light-study',label:'Sun & weather'},
  {id:'account',label:'Account'},
 ];
 

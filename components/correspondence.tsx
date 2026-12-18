@@ -7,7 +7,7 @@ import {ImageViewButton} from './image-viewer';
 import AtlasMedia from './atlas-media';
 import PaperResize,{paperSize,type PaperSize} from './paper-resize';
 import {useContext,useCallback,useEffect,useId,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
-import {Camera,Video,Pencil,Plus,Info,FileText,SlidersHorizontal,Trash2,X} from 'lucide-react';
+import {Camera,Crosshair,Video,Pencil,Plus,Info,FileText,SlidersHorizontal,Trash2,X} from 'lucide-react';
 import {paperCategory,type Paper,type PaperCategory,type PaperMaterial,type SheetSettings} from '@/lib/papers';
 import {REFERENCE_IMAGE_ACCEPT,REFERENCE_VIDEO_ACCEPT,REFERENCE_PDF_ACCEPT,referenceError,uploadPaperReference} from '@/lib/paper-references';
 
@@ -88,7 +88,7 @@ export default function Correspondence({walks=[],localPreview=false,photos=[],ph
  const filterControl=useRef<HTMLDivElement>(null),filterButton=useRef<HTMLButtonElement>(null);
  const boardRevision=useRef(0);
  const layer=useRef(1),scroller=useRef<HTMLDivElement>(null),pending=useRef(new Set<string>()),positionRequests=useRef(new Map<string,Promise<void>>());
- const {zoom,zoomTarget,changeZoom,canvas,readout}=useBoardNavigation(scroller);
+ const {zoom,zoomTarget,changeZoom,centerPapers,canvas,readout}=useBoardNavigation(scroller);
 
  const load=useCallback(async()=>{
   if(localPreview)return;
@@ -213,7 +213,7 @@ export default function Correspondence({walks=[],localPreview=false,photos=[],ph
    {filterOpen&&<PaperFilterOptions walks={walks} value={filters} onChange={filterPapers} disabled={!!editing}/>}
   </div></div></header>
 
-  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=MAX_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current*1.25)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=MIN_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current/1.25)}><span aria-hidden="true">−</span></button><button type="button" ref={readout} className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button></div>
+  <div className="board-zoom" role="group" aria-label="Working notes zoom"><button type="button" aria-label="Zoom in working notes" title="Zoom in" disabled={zoom>=MAX_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current*1.25)}><span aria-hidden="true">+</span></button><button type="button" aria-label="Zoom out working notes" title="Zoom out" disabled={zoom<=MIN_BOARD_ZOOM} onClick={()=>changeZoom(zoomTarget.current/1.25)}><span aria-hidden="true">−</span></button><button type="button" ref={readout} className="board-zoom-reset" aria-label="Reset working notes zoom" title="Return to normal size" onClick={()=>changeZoom(1)}>{Math.round(zoom*100)}%</button><button type="button" className="board-center" aria-label="Centre on papers" title="Centre on papers" onClick={centerPapers}><Crosshair size={24} aria-hidden="true"/></button></div>
   {(error||notice)&&<div className="board-notice" role="status">{error||notice}<button onClick={load}>refresh</button></div>}
   <div className="board-scroll" ref={scroller}><div className="board-canvas" ref={canvas} style={{width:canvasWidth,height:canvasHeight,zoom}}>
    {showAtlas&&<Receipt zoom={zoom} id="atlas-filter-preview" title="Light atlas" subtitle={photosLoading&&!photos.length?'Opening pictures…':`${matchingPhotos.length} ${matchingPhotos.length===1?'picture':'pictures'}`} transient position={atlasPosition} size={atlasSize} onResize={setAtlasSize} onSaveSize={setAtlasSize} onMove={setAtlasPosition} onSave={setAtlasPosition} onFocus={()=>focus('atlas-filter-preview')} layer={layers['atlas-filter-preview']??2} onClose={()=>setAtlasDismissed(true)} tagControl={<p className="atlas-preview-tags">{previewLabels.join(' · ')}</p>}>

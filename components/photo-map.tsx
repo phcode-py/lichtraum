@@ -12,6 +12,8 @@ import {observeMapLocation} from '@/lib/map-location';
 import {daySunPath,solarPosition,zurichDate,ZURICH} from '@/lib/sun';
 import {EMPTY_SHADOWS, SHADOW_MIN_ZOOM} from '@/lib/building-shadows';
 import {useBuildingShadows} from './use-building-shadows';
+import type {FeatureCollection, LineString, Point} from 'geojson';
+import type {StudyPoint} from '@/lib/reflection-study';
 type Photo={mediaType?:'photo'|'video';id:string;title:string;place:string;lat:number;lng:number;url:string;caption:string;createdAt:number;source?:string};
 export const mapStyle:StyleSpecification={version:8,sources:{city:{type:'vector',url:'https://tiles.openfreemap.org/planet'},'building-shadows':{type:'geojson',data:EMPTY_SHADOWS}},layers:[
  {id:'paper',type:'background',paint:{'background-color':'#fff'}},
@@ -27,7 +29,7 @@ export const mapStyle:StyleSpecification={version:8,sources:{city:{type:'vector'
 /** The sun drawn as a shape, so phones never swap in their colour emoji. */
 const SUN_GLYPH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.85 1.85M17.35 17.35l1.85 1.85M4.8 19.2l1.85-1.85M17.35 6.65l1.85-1.85"/></g></svg>';
 export type MapRoute={id:string;lines:[number,number][][];active:boolean;title?:string};
-export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTracingHide,routeDraft=null,onRoutePoint,onRouteInsert,onRouteMove,onRouteRemove,photos,selected,onSelect,picking,point,onPoint,reset,routes=[],sunTime=null,sunOpen=false,showBuildingShadows=false,onSunToggle,onCurrentLocation,sunPoint=ZURICH,onSunPoint,sunPicking=false,onRouteSelect,rainOpen=false,onRainToggle,rainRadar=null,rainFrame=0}:{onRouteSelect?:(id:string)=>void;rainOpen?:boolean;onRainToggle?:()=>void;rainRadar?:RainRadar|null;rainFrame?:number;tracingWalkId?:string|null;tracingVisible?:boolean;onTracingHide?:()=>void;routeDraft?:WalkRouteDraft|null;onRoutePoint?:(p:{lat:number;lng:number})=>void;onRouteInsert?:(index:number,p:{lat:number;lng:number})=>void;onRouteMove?:(index:number,p:{lat:number;lng:number})=>void;onRouteRemove?:(index:number)=>void;sunPoint?:{lat:number;lng:number};onSunPoint?:(p:{lat:number;lng:number})=>void;sunPicking?:boolean;sunTime?:number|null;sunOpen?:boolean;showBuildingShadows?:boolean;onSunToggle:()=>void;onCurrentLocation?:(p:{lat:number;lng:number})=>void;photos:Photo[];selected:string|null;onSelect:(p:Photo)=>void;picking:boolean;point:{lat:number;lng:number}|null;onPoint:(p:{lat:number;lng:number})=>void;reset:number;routes?:MapRoute[]}){
+export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTracingHide,routeDraft=null,onRoutePoint,onRouteInsert,onRouteMove,onRouteRemove,photos,selected,onSelect,picking,point,onPoint,reset,routes=[],sunTime=null,sunOpen=false,showBuildingShadows=false,studyDiagram,studyFocus,onSunToggle,onCurrentLocation,sunPoint=ZURICH,onSunPoint,sunPicking=false,onRouteSelect,rainOpen=false,onRainToggle,rainRadar=null,rainFrame=0}:{onRouteSelect?:(id:string)=>void;rainOpen?:boolean;onRainToggle?:()=>void;rainRadar?:RainRadar|null;rainFrame?:number;tracingWalkId?:string|null;tracingVisible?:boolean;onTracingHide?:()=>void;routeDraft?:WalkRouteDraft|null;onRoutePoint?:(p:{lat:number;lng:number})=>void;onRouteInsert?:(index:number,p:{lat:number;lng:number})=>void;onRouteMove?:(index:number,p:{lat:number;lng:number})=>void;onRouteRemove?:(index:number)=>void;sunPoint?:{lat:number;lng:number};onSunPoint?:(p:{lat:number;lng:number})=>void;sunPicking?:boolean;sunTime?:number|null;sunOpen?:boolean;showBuildingShadows?:boolean;studyDiagram?:FeatureCollection<LineString | Point>;studyFocus?:StudyPoint;onSunToggle:()=>void;onCurrentLocation?:(p:{lat:number;lng:number})=>void;photos:Photo[];selected:string|null;onSelect:(p:Photo)=>void;picking:boolean;point:{lat:number;lng:number}|null;onPoint:(p:{lat:number;lng:number})=>void;reset:number;routes?:MapRoute[]}){
  const element=useRef<HTMLDivElement>(null),map=useRef<Map|null>(null),lib=useRef<typeof import('maplibre-gl')|null>(null),markers=useRef<globalThis.Map<string,{marker:Marker;photo:Photo}>>(new globalThis.Map()),chosenMarker=useRef<Marker|null>(null),labels=useRef<Marker[]>([]),pick=useRef(picking),choose=useRef(onPoint),select=useRef(onSelect);const[ready,setReady]=useState(0),[mapError,setMapError]=useState(false),[bearing,setBearing]=useState(0);
  const shadowSun = showBuildingShadows && sunTime !== null ? solarPosition(sunTime, sunPoint.lat, sunPoint.lng) : null;
  useBuildingShadows(ready ? map.current : null, shadowSun !== null, shadowSun?.azimuth ?? 0, shadowSun?.elevation ?? 0);
@@ -35,6 +37,7 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
  const routeFocus=useRef<number|null>(null);
  const drawing=useRef(routeDraft),routeChoose=useRef(onRoutePoint),routeInsert=useRef(onRouteInsert);
  useEffect(()=>{drawing.current=routeDraft;routeChoose.current=onRoutePoint;routeInsert.current=onRouteInsert},[routeDraft,onRoutePoint,onRouteInsert]);
+ const dedicatedStudy=!!studyDiagram;
  const locationMarker=useRef<Marker|null>(null),location=useRef<[number,number]|null>(null);
  const[locationError,setLocationError]=useState('');
  const reportLocation=useRef(onCurrentLocation);
@@ -48,11 +51,11 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
   setLocationError('');if(center)m.flyTo({center:position,zoom:16,duration:800,essential:false});
  },[]);
  useEffect(()=>{
-  if(!ready)return;
+  if(!ready||dedicatedStudy)return;
   if(!navigator.geolocation){setLocationError('Location is unavailable in this browser.');return;}
   const stop=observeMapLocation(navigator.geolocation,showLocation,error=>setLocationError(error.code===1?'Allow location access to see where you are.':'Your location could not be found. Try again.'));
   return()=>{stop();locationMarker.current?.remove();locationMarker.current=null};
- },[ready,showLocation]);
+ },[ready,showLocation,dedicatedStudy]);
  function recenterLocation(){
   if(location.current)map.current?.flyTo({center:location.current,zoom:16,duration:700,essential:false});
   if(!navigator.geolocation){setLocationError('Location is unavailable in this browser.');return;}
@@ -159,6 +162,32 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
   return()=>{const focused=draftMarkers.findIndex(marker=>marker.getElement()===document.activeElement);if(focused>=0)routeFocus.current=focused;draftMarkers.forEach(marker=>marker.remove())};
  },[ready,routeDraft,onRouteMove,onRouteRemove]);
 
+ const focusLat = studyFocus?.lat, focusLng = studyFocus?.lng;
+ useEffect(() => {
+  if (!ready || focusLat === undefined || focusLng === undefined) return;
+  map.current?.easeTo({center: [focusLng, focusLat], zoom: 16.5, duration: 450});
+ }, [ready, focusLat, focusLng]);
+
+ useEffect(() => {
+  const m = map.current;
+  if (!ready || !m || !studyDiagram) return;
+  const source = m.getSource<GeoJSONSource>('reflection-study');
+  if (source) {
+   source.setData(studyDiagram);
+   return;
+  }
+  m.addSource('reflection-study', {type: 'geojson', data: studyDiagram});
+  m.addLayer({id: 'reflection-study-line-halo', type: 'line', source: 'reflection-study', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#fff', 'line-width': 6}});
+  m.addLayer({id: 'reflection-study-line', type: 'line', source: 'reflection-study', filter: ['==', ['geometry-type'], 'LineString'], paint: {
+   'line-color': ['match', ['get', 'kind'], 'sun', '#b26b21', 'reflection', '#13785e', '#2446e8'],
+   'line-width': 3,
+  }});
+  m.addLayer({id: 'reflection-study-pins', type: 'circle', source: 'reflection-study', filter: ['==', ['geometry-type'], 'Point'], paint: {
+   'circle-color': ['match', ['get', 'kind'], 'surface', '#20231e', '#2446e8'],
+   'circle-radius': 6, 'circle-stroke-width': 2, 'circle-stroke-color': '#fff',
+  }});
+ }, [ready, studyDiagram]);
+
  useEffect(()=>{if(reset)map.current?.flyTo({center:[8.5399,47.3709],zoom:14.7,duration:700})},[reset]);
 
  // Keep the study point in the uncovered part of the map, including on phones.
@@ -172,7 +201,7 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
 
  useEffect(()=>{const m=map.current,M=lib.current;if(!ready||!m||!M)return;
   const source=m.getSource('sun-study') as GeoJSONSource|undefined;
-  if(sunTime===null){source?.setData({type:'FeatureCollection',features:[]});return}
+  if(sunTime===null||dedicatedStudy){source?.setData({type:'FeatureCollection',features:[]});return}
   const sun=solarPosition(sunTime,sunPoint.lat,sunPoint.lng);
   const day=daySunPath(zurichDate(sunTime),sunPoint.lat,sunPoint.lng).filter(p=>p.elevation>=-.833);
   const node=document.createElement('span');node.className='sun-map-marker'+(sun.elevation<0?' below-horizon':'');node.innerHTML=SUN_GLYPH;node.setAttribute('aria-label','Sun direction');const marker=new M.Marker({element:node}).setLngLat([sunPoint.lng,sunPoint.lat]).addTo(m);
@@ -197,7 +226,7 @@ export default function PhotoMap({tracingWalkId=null,tracingVisible=false,onTrac
   origin.addEventListener('keydown',e=>{const moves:Record<string,[number,number]>={ArrowUp:[.0001,0],ArrowDown:[-.0001,0],ArrowLeft:[0,-.00015],ArrowRight:[0,.00015]};const move=moves[e.key];if(!move)return;e.preventDefault();sunChoose.current?.({lat:sunPoint.lat+move[0],lng:sunPoint.lng+move[1]})});
   if(restoreOriginFocus.current){origin.focus({preventScroll:true});restoreOriginFocus.current=false;}
   return()=>{restoreOriginFocus.current=document.activeElement===origin;m.off('move',drawGuide);m.off('resize',drawGuide);marker.remove();originMarker.remove()};
- },[ready,sunTime,sunPoint]);
+ },[ready,sunTime,sunPoint,dedicatedStudy]);
 
  // Rain radar: every frame is loaded once as its own image layer, and only the current one is visible.
  const rainLayers=useRef<string[]>([]),rainView=useRef<{center:[number,number];zoom:number}|null>(null);
